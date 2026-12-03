@@ -3,7 +3,7 @@
 ## 03.12.2026 – Große Typenschildfotos auswerten
 
 - Große Typenschildfotos werden für den Versand an den KI-Anbieter verkleinert. Das gespeicherte Foto behält seine Originalqualität.
-- Revisionen: Prüfapp Typenschild folgt. CENEOS PHP Base `5ce402a`.
+- Revisionen: Prüfapp `1c78c86`. CENEOS PHP Base `5ce402a`.
 
 ## 03.12.2026 – Companion-Kopplung erreichbar
 

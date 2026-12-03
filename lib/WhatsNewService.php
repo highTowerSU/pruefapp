@@ -12,6 +12,7 @@ final class WhatsNewService
     {
         return array_merge([[
             'id' => '2026-12-03-typeplate-image-size',
+            'pruefapp_revision' => '1c78c86',
             'date' => '03.12.2026',
             'title' => 'Große Typenschildfotos auswerten',
             'items' => ['Die KI erhält bei großen Typenschildfotos eine verkleinerte Bildkopie. Das gespeicherte Foto bleibt in Originalqualität.'],
