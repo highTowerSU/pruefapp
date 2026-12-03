@@ -114,11 +114,20 @@ $companyActive = $pathIsActive($companyUrl);
 $vocabularyActive = $pathIsActive($vocabularyUrl);
 $inspectionTypesActive = $pathIsActive($inspectionTypesUrl);
 $adminMenuActive = $auditActive || $userAdminActive || $settingsActive || $companyActive || $vocabularyActive || $inspectionTypesActive;
+$deviceQuickLinks = [];
+if (current_user_has_role('admin', 'editor', 'inspector')) {
+    $deviceQuickLinks[] = ['label' => 'Neue Prüfung', 'url' => $devicesUrl . '#device-inspection-lookup', 'icon' => 'fa-solid fa-barcode'];
+}
+if (current_user_has_role('admin', 'editor')) {
+    $deviceQuickLinks[] = ['label' => 'Neues Gerät', 'url' => $devicesUrl . '#device-new-panel', 'icon' => 'fa-solid fa-plus'];
+}
+if ($deviceQuickLinks !== []) {
+    $deviceQuickLinks[] = ['type' => 'divider'];
+}
 $appSidebarItems = [
     ['label' => 'Struktur', 'url' => $structureUrl, 'icon' => 'fa-solid fa-sitemap', 'active' => $structureActive],
     ['type' => 'dropdown', 'label' => 'Geräte', 'icon' => 'fa-solid fa-plug', 'active' => $devicesMenuActive, 'items' => [
-        ['label' => 'Neue Prüfung', 'url' => $devicesUrl . '#device-inspection-lookup', 'icon' => 'fa-solid fa-barcode'],
-        ['type' => 'divider'],
+        ...$deviceQuickLinks,
         ['label' => 'Geräteübersicht', 'url' => $devicesUrl, 'icon' => 'fa-solid fa-plug', 'active' => $devicesActive],
         ['label' => 'Prüfungen', 'url' => $inspectionsUrl, 'icon' => 'fa-solid fa-clipboard-check', 'active' => $inspectionsActive],
     ]],

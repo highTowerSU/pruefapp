@@ -242,6 +242,23 @@ $displayPreference = DisplayPreferenceService::forUser((int) ($layoutUser->id ??
         .structure-filter-item > details > summary { transition: border-color .15s ease, box-shadow .15s ease; }
         .structure-filter-item > details[open] { border-color: var(--app-primary) !important; box-shadow: 0 .2rem .65rem color-mix(in srgb, var(--app-primary), transparent 82%); }
         .alert, .card, .table-responsive { border-radius: .65rem; }
+        .pruef-touch-actions { display: none; }
+        @media (max-width: 991.98px), (pointer: coarse) {
+            .pruef-touch-actions {
+                display: block;
+                top: calc(var(--app-navbar-height) + .25rem);
+                z-index: 1020;
+            }
+            .pruef-touch-actions .btn {
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                min-height: 44px;
+            }
+            #device-inspection-lookup, #device-new-panel {
+                scroll-margin-top: calc(var(--app-navbar-height) + 5rem);
+            }
+        }
         #page-action-navigation { min-height: 2.65rem; transition: opacity .18s ease, transform .18s ease; }
         #page-action-navigation.action-nav-empty { opacity: 0; pointer-events: none; transform: translateY(-.2rem); }
         #page-action-navigation .btn { white-space: nowrap; }
@@ -300,6 +317,23 @@ $sidebarTenantSwitcher = ['current_name' => (string) ($branding['company_name'] 
 <?= $layoutUser !== null ? \Ceneos\PhpBase\View\AppSidebar::render($appSidebarItems ?? [], $sidebarTenantSwitcher, \Ceneos\PhpBase\View\ApplicationSwitcher::render((string) ($branding['key'] ?? ''), 'pruefapp'), 'Prüfapp') : '' ?>
 <main id="main-content" class="flex-grow-1" tabindex="-1">
 <div class="container app-main-container py-4">
+<?php if (current_user_has_role('admin', 'editor', 'inspector')): ?>
+  <nav class="pruef-touch-actions position-sticky bg-body border rounded mb-3 p-2 noprint"
+       aria-label="Prüfung oder Gerät anlegen">
+    <div class="row g-2">
+      <div class="col"><a class="btn btn-primary btn-sm w-100 h-100"
+          href="<?= htmlspecialchars(url_for('geraete') . '#device-inspection-lookup', ENT_QUOTES) ?>">
+        <i class="fa-solid fa-clipboard-check me-1" aria-hidden="true"></i>Neue Prüfung
+      </a></div>
+      <?php if (current_user_has_role('admin', 'editor')): ?>
+        <div class="col"><a class="btn btn-outline-primary btn-sm w-100 h-100" data-open-new-device
+            href="<?= htmlspecialchars(url_for('geraete') . '#device-new-panel', ENT_QUOTES) ?>">
+          <i class="fa-solid fa-plus me-1" aria-hidden="true"></i>Neues Gerät
+        </a></div>
+      <?php endif; ?>
+    </div>
+  </nav>
+<?php endif; ?>
     <header class="page-header mb-4 noprint">
       <h1 class="mb-1"><?= htmlspecialchars($title ?? ($branding['app_title'] ?? 'Seite')) ?></h1>
       <?php if (($showCompanySubtitle ?? true) && !empty($branding['company_name'])): ?>

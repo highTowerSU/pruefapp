@@ -1,5 +1,10 @@
 # Änderungsprotokoll
 
+## 03.12.2026 – PrüfApp-Aktionen auf allen Smartphone-Seiten
+
+- „Neue Prüfung“ und „Neues Gerät“ sind für berechtigte Nutzer auf allen Seiten mit der PrüfApp-Navigation erreichbar. Beide Einstiege stehen auch im Geräte-Menü.
+- Revisionen: Prüfapp Smartphone-Aktionen folgt. CENEOS PHP Base `5ce402a`.
+
 ## 03.12.2026 – Kundenfilter in der Geräteübersicht
 
 - Der Kundenfilter bietet nur Kunden an, für die Geräte in der Geräteübersicht verfügbar sind.
