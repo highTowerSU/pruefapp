@@ -1043,7 +1043,7 @@ function public_base_urls(): array
     foreach ($configured as $tenant => $url) {
         $tenant = strtolower(trim((string) $tenant));
         $url = rtrim(trim((string) $url), '/');
-        if ($tenant !== '' && preg_match('#^https?://[^/?#]+(?:/[^?#]*)?$#iu', $url) === 1) {
+        if ($tenant !== '' && preg_match('~^https?://[^/?#]+(?:/[^?#]*)?$~iu', $url) === 1) {
             $result[$tenant] = $url;
         }
     }
@@ -1061,7 +1061,7 @@ function public_base_url_for_tenant(?int $tenantId = null): string
         $tenantPrefix = trim((string) ($branding['url_prefix'] ?? ''), '/');
         $configuredValue = config_value('APP_PUBLIC_BASE_URL') ?: getenv('APP_PUBLIC_BASE_URL') ?: get_app_config('public_base_url', '');
         $configured = rtrim(trim((string) $configuredValue), '/');
-        if ($tenantPrefix !== '' && preg_match('#^https?://[^/?#]+(?:/[^?#]*)?$#iu', $configured) === 1) {
+        if ($tenantPrefix !== '' && preg_match('~^https?://[^/?#]+(?:/[^?#]*)?$~iu', $configured) === 1) {
             return $configured . '/' . $tenantPrefix;
         }
         $key = strtolower(trim((string) ($branding['key'] ?? '')));
@@ -1078,7 +1078,7 @@ function public_base_url_for_tenant(?int $tenantId = null): string
         $configuredValue = get_app_config('public_base_url', '');
     }
     $configured = rtrim(trim((string) ($configuredValue ?? '')), '/');
-    return preg_match('#^https?://[^/?#]+(?:/[^?#]*)?$#iu', $configured) === 1 ? $configured : '';
+    return preg_match('~^https?://[^/?#]+(?:/[^?#]*)?$~iu', $configured) === 1 ? $configured : '';
 }
 
 function absolute_url_for(string $path = '', ?int $tenantId = null): string
