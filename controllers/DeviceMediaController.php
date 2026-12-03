@@ -9,7 +9,7 @@ final class DeviceMediaController
     /** Upload and (for type plates) analyse a photo before a new device is persisted. */
     public static function stageNewDevice(array $params, bool $isHx): array
     {
-        if (!current_user_has_role('admin', 'editor')) return forbidden_response();
+        if (!InspectionTypeService::canCreateDevices()) return forbidden_response();
         try {
             $staged = DeviceDraftMediaService::stage((array) ($_FILES['photo'] ?? []), (string) ($_POST['media_type'] ?? 'type_plate'), (string) ($_POST['caption'] ?? ''), (int) current_user()->id);
             audit_log('geraetefoto_vorab_hochgeladen', ['type' => (string) ($_POST['media_type'] ?? 'type_plate')]);

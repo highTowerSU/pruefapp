@@ -115,9 +115,9 @@ final class InspectionTypeService
             $roles = (new \Ceneos\PhpBase\Central\IdentityRepository())->rolesForClaims((int) $user->ceneos_identity_id, 'pruefapp', $groups) ?: $roles;
         }
         $isCurrent = function_exists('current_user') && current_user() && (int) current_user()->id === (int) ($user->id ?? 0);
-        $canInspect = $isCurrent ? current_user_has_role('editor', 'inspector') : RolePolicy::allows($roles, RolePolicy::EDITOR, RolePolicy::INSPECTOR);
+        $canInspect = $isCurrent ? current_user_has_role('editor', 'inspector', 'technician') : RolePolicy::allows($roles, RolePolicy::EDITOR, RolePolicy::INSPECTOR, RolePolicy::TECHNICIAN);
         if (!$canInspect) {
-            array_unshift($missing, 'Technischer Prüfzugang (Prüfer/in, Editor/in oder Administration)');
+            array_unshift($missing, 'Technischer Prüfzugang (Techniker/in, Prüfer/in, Editor/in oder Administration)');
         }
         $identity = trim((string) (($user->email ?? '') ?: ($user->name ?? '') ?: ($user->preferred_username ?? '')));
         if ($identity === '' || !examiner_has_report_signature($identity)) {
@@ -132,6 +132,25 @@ final class InspectionTypeService
             'warnings' => $eligibility['warnings'] ?? [],
             'grace' => (bool) ($eligibility['grace'] ?? false),
         ];
+    }
+
+    public static function technicianCanStartInspection(): bool
+    {
+        if (current_user_has_role('admin', 'editor', 'inspector')
+            || !current_user_has_role('technician') || !($user = current_user())) {
+            return false;
+        }
+        foreach (self::active() as $type) {
+            if (self::permissionForUser($user, (string) $type['code'])['allowed']) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    public static function canCreateDevices(): bool
+    {
+        return current_user_has_role('admin', 'editor') || self::technicianCanStartInspection();
     }
 
     /**

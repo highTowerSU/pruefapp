@@ -317,7 +317,7 @@ $sidebarTenantSwitcher = ['current_name' => (string) ($branding['company_name'] 
 <?= $layoutUser !== null ? \Ceneos\PhpBase\View\AppSidebar::render($appSidebarItems ?? [], $sidebarTenantSwitcher, \Ceneos\PhpBase\View\ApplicationSwitcher::render((string) ($branding['key'] ?? ''), 'pruefapp'), 'Prüfapp') : '' ?>
 <main id="main-content" class="flex-grow-1" tabindex="-1">
 <div class="container app-main-container py-4">
-<?php if (current_user_has_role('admin', 'editor', 'inspector')): ?>
+<?php if (!empty($canStartFromMenu)): ?>
   <nav class="pruef-touch-actions position-sticky bg-body border rounded mb-3 p-2 noprint"
        aria-label="Prüfung oder Gerät anlegen">
     <div class="row g-2">
@@ -325,7 +325,7 @@ $sidebarTenantSwitcher = ['current_name' => (string) ($branding['company_name'] 
           href="<?= htmlspecialchars(url_for('geraete') . '#device-inspection-lookup', ENT_QUOTES) ?>">
         <i class="fa-solid fa-clipboard-check me-1" aria-hidden="true"></i>Neue Prüfung
       </a></div>
-      <?php if (current_user_has_role('admin', 'editor')): ?>
+      <?php if (!empty($canCreateFromMenu)): ?>
         <div class="col"><a class="btn btn-outline-primary btn-sm w-100 h-100" data-open-new-device
             href="<?= htmlspecialchars(url_for('geraete') . '#device-new-panel', ENT_QUOTES) ?>">
           <i class="fa-solid fa-plus me-1" aria-hidden="true"></i>Neues Gerät

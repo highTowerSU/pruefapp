@@ -11,6 +11,12 @@ final class WhatsNewService
     public static function entries(): array
     {
         return array_merge([[
+            'id' => '2026-12-03-qualified-technicians',
+            'date' => '03.12.2026',
+            'title' => 'Prüfungen für befähigte Techniker',
+            'items' => ['Befähigte Techniker mit Unterschrift können Geräte im zugeordneten Kundenbereich anlegen und freigegebene Prüfungen erfassen.'],
+            'base_revision' => '5ce402a',
+        ], [
             'id' => '2026-12-03-global-mobile-device-actions',
             'pruefapp_revision' => 'ab0df6f',
             'date' => '03.12.2026',

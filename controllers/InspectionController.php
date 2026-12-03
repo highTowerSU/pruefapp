@@ -66,7 +66,7 @@ final class InspectionController
 
     public static function create(array $params, bool $isHx): array
     {
-        if (!current_user_has_role('admin', 'editor', 'inspector')) {
+        if (!current_user_has_role('admin', 'editor', 'inspector', 'technician')) {
             return forbidden_response();
         }
         $user = current_user();
@@ -85,11 +85,14 @@ final class InspectionController
             return [404, [], 'Gerät nicht gefunden'];
         }
         $expectedNumber = trim((string) $device->external_number) . '-' . date('y');
-        $openImported = R::findOne('inspection', "device_id = ? AND external_number = ?
+        $openImported = current_user_has_role('admin', 'editor', 'inspector')
+            ? R::findOne('inspection', "device_id = ? AND external_number = ?
+            AND COALESCE(NULLIF(inspection_type_code, ''), 'electrical') = ?
             AND source_type IN ('csv', 'json')
             AND TRIM(COALESCE(report_path, '')) = ''
             AND (result_status IN ('data_missing', 'in_progress') OR status IN ('data_missing', 'in_progress', 'pending'))
-            ORDER BY id DESC", [(int) $device->id, $expectedNumber]);
+            ORDER BY id DESC", [(int) $device->id, $expectedNumber, $typeCode])
+            : null;
         if ($openImported !== null) {
             $_SESSION['meldung'] = 'Die bereits vorhandene unvollständige Importprüfung wurde geöffnet, damit keine zweite Prüfung entsteht.';
             return [303, ['Location' => url_for('admin/pruefungen/' . (int) $openImported->id . '/bearbeiten')], ''];
@@ -129,7 +132,7 @@ final class InspectionController
 
     public static function edit(array $params, bool $isHx): array
     {
-        if (!current_user_has_role('admin', 'editor', 'inspector')) {
+        if (!current_user_has_role('admin', 'editor', 'inspector', 'technician')) {
             return forbidden_response();
         }
         RequestTimingService::start('inspection_load');
@@ -140,6 +143,18 @@ final class InspectionController
         $device = R::load('device', (int) $inspection->device_id);
         if (!$device->id || !current_user_can_access_customer(device_customer_id($device))) {
             return self::notFound();
+        }
+        if (!current_user_has_role('admin', 'editor', 'inspector')) {
+            $user = current_user();
+            $examiner = mb_strtolower(trim((string) $inspection->examiner));
+            $identities = array_filter(array_map(
+                static fn($value): string => mb_strtolower(trim((string) $value)),
+                [$user->email, $user->name, $user->preferred_username]
+            ));
+            $type = (string) ($inspection->inspection_type_code ?: InspectionTypeService::ELECTRICAL);
+            if (!in_array($examiner, $identities, true) || !InspectionTypeService::permissionForUser($user, $type)['allowed']) {
+                return forbidden_response();
+            }
         }
         RequestTimingService::stop('inspection_load');
         $classification = trim((string) ($inspection->classification ?? ''));

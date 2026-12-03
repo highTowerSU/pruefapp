@@ -115,10 +115,13 @@ $vocabularyActive = $pathIsActive($vocabularyUrl);
 $inspectionTypesActive = $pathIsActive($inspectionTypesUrl);
 $adminMenuActive = $auditActive || $userAdminActive || $settingsActive || $companyActive || $vocabularyActive || $inspectionTypesActive;
 $deviceQuickLinks = [];
-if (current_user_has_role('admin', 'editor', 'inspector')) {
+$technicianCanStart = InspectionTypeService::technicianCanStartInspection();
+$canStartFromMenu = current_user_has_role('admin', 'editor', 'inspector') || $technicianCanStart;
+$canCreateFromMenu = current_user_has_role('admin', 'editor') || $technicianCanStart;
+if ($canStartFromMenu) {
     $deviceQuickLinks[] = ['label' => 'Neue Prüfung', 'url' => $devicesUrl . '#device-inspection-lookup', 'icon' => 'fa-solid fa-barcode'];
 }
-if (current_user_has_role('admin', 'editor')) {
+if ($canCreateFromMenu) {
     $deviceQuickLinks[] = ['label' => 'Neues Gerät', 'url' => $devicesUrl . '#device-new-panel', 'icon' => 'fa-solid fa-plus'];
 }
 if ($deviceQuickLinks !== []) {

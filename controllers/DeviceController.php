@@ -283,7 +283,7 @@ class DeviceController
         }
         $content = render_template('device_index.php', [
                 'devices' => $devices,
-                'recentTypePlate' => !$listOnly && current_user_has_role('admin', 'editor')
+                'recentTypePlate' => !$listOnly && InspectionTypeService::canCreateDevices()
                     ? DeviceDraftMediaService::recentTypePlateProposal((int) current_user()->id)
                     : null,
                 'cableLengths' => $cableLengths,
@@ -303,7 +303,9 @@ class DeviceController
                 'floorBuildingIds' => $floorBuildingIds,
                 'roomFloorIds' => $roomFloorIds,
                 'canManage' => current_user_has_role('admin', 'editor'),
-                'canStartInspection' => current_user_has_role('admin', 'editor', 'inspector'),
+                'canCreate' => InspectionTypeService::canCreateDevices(),
+                'canStartInspection' => current_user_has_role('admin', 'editor', 'inspector')
+                    || InspectionTypeService::technicianCanStartInspection(),
                 'canBulkManage' => current_user_is_superadmin(),
                 'showArchived' => $showArchived,
                 'manufacturerOptions' => $manufacturerOptions,
@@ -352,8 +354,10 @@ class DeviceController
 
     public static function save(array $params, bool $isHx): array
     {
-        if (!current_user_has_role('admin', 'editor')) return forbidden_response();
-        $id = (int) ($_POST['id'] ?? 0);
+        $id = max(0, (int) ($_POST['id'] ?? 0));
+        if ($id > 0 ? !current_user_has_role('admin', 'editor') : !InspectionTypeService::canCreateDevices()) {
+            return forbidden_response();
+        }
         $device = $id > 0 ? R::load('device', $id) : R::dispense('device');
         if ($id === 0) {
             $externalNumber = trim((string) ($_POST['external_number'] ?? ''));
@@ -368,9 +372,14 @@ class DeviceController
         ]);
         $name = $vocabulary['name'];
         $roomId = (int) ($_POST['room_id'] ?? 0);
-        if ($name === '' || !$roomId || !R::load('room', $roomId)->id) {
+        $room = R::load('room', $roomId);
+        if ($name === '' || !$roomId || !$room->id) {
             $_SESSION['fehlermeldung'] = 'Gerätename und Raum sind erforderlich.';
             return [303, ['Location' => url_for('geraete')], ''];
+        }
+        if (!current_user_can_access_customer(device_customer_id((object) ['room_id' => $roomId]))
+            || ($id > 0 && (!$device->id || !current_user_can_access_customer(device_customer_id($device))))) {
+            return forbidden_response();
         }
         $metadata = trim((string) ($_POST['metadata_json'] ?? ''));
         $decoded = $metadata === '' ? new \stdClass() : json_decode($metadata);
