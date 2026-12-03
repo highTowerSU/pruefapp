@@ -3,7 +3,7 @@
 ## 03.12.2026 – Kalenderfristen und deutsche Profildaten
 
 - Die Standardfrist von zwei Jahren endet am Tag vor dem zweiten Jahrestag. Das Profil zeigt Nachweis-, Unterweisungs- und Companion-Daten im deutschen Format.
-- Revisionen: Prüfapp Profilfristen folgt. CENEOS PHP Base `5ce402a`.
+- Revisionen: Prüfapp `2707a71`. CENEOS PHP Base `5ce402a`.
 
 ## 03.12.2026 – BGHW-Kurs im Profil
 

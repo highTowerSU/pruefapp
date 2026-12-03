@@ -12,6 +12,7 @@ final class WhatsNewService
     {
         return array_merge([[
             'id' => '2026-12-03-profile-calendar-dates',
+            'pruefapp_revision' => '2707a71',
             'date' => '03.12.2026',
             'title' => 'Kalenderfristen und deutsche Datumsangaben im Profil',
             'items' => ['Die standardmäßige Zweijahresfrist endet am Tag vor dem zweiten Jahrestag. Datumsangaben im Profil erscheinen im deutschen Format.'],

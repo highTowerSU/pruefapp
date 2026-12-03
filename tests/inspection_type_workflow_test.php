@@ -20,6 +20,7 @@ $checks = [
     [str_contains($ladder, 'Hinweis · Grün') && str_contains($ladder, 'Mangel · Orange') && str_contains($ladder, 'Mangel · Rot'), 'Die Leiterprüfung bildet die geforderte Mängelampel nicht ab.'],
 ];
 foreach ($checks as [$ok, $message]) if (!$ok) throw new RuntimeException($message);
+require_once dirname(__DIR__) . '/lib/InspectionTypeService.php';
 $standardRequirement = ['code' => 'electrical_basic', 'validity_days' => 700];
 if (InspectionTypeService::defaultQualificationExpiry('2025-08-07', $standardRequirement) !== '2027-08-06'
     || InspectionTypeService::defaultQualificationExpiry('2024-02-29', $standardRequirement) !== '2026-02-28'
