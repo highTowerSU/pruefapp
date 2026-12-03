@@ -11,6 +11,12 @@ final class WhatsNewService
     public static function entries(): array
     {
         return array_merge([[
+            'id' => '2026-12-03-failed-check-completion',
+            'date' => '03.12.2026',
+            'title' => 'Negative Prüfschritte direkt abschließen',
+            'items' => ['Bei einem nicht bestandenen Prüfschritt und dokumentierter Maßnahme wird die Prüfung beim Speichern ohne weitere Messwerte als „Nicht bestanden“ abgeschlossen.'],
+            'base_revision' => '5ce402a',
+        ], [
             'id' => '2026-12-03-short-daily-room',
             'pruefapp_revision' => 'db02322',
             'date' => '03.12.2026',

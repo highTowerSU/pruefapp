@@ -279,6 +279,21 @@ final class InspectionController
             $checklist = is_array($_POST['checklist'] ?? null) ? array_map(static fn ($value): string => in_array((string) $value, ['ja', 'ok', 'nein'], true) ? ((string) $value === 'ok' ? 'ja' : (string) $value) : '', $_POST['checklist']) : [];
             $inspection->checklist_json = json_encode($checklist, JSON_UNESCAPED_UNICODE);
             $complete = ($_POST['complete'] ?? '') === '1';
+            $failedAction = trim((string) ($_POST['failed_action'] ?? ''));
+            $inspection->failed_action = $failedAction;
+            $catalogId = (int) ($inspection->catalog_version_id ?? 0);
+            if ($catalogId <= 0) {
+                $catalogId = InspectionTypeService::defaultCatalogId(InspectionTypeService::ELECTRICAL);
+            }
+            $answers = self::checklistAnswers($catalogId, $checklist);
+            $hasFailedCheck = in_array('failed', array_column($answers, 'outcome'), true);
+            if ($hasFailedCheck && $error === null) {
+                if (!in_array($failedAction, ['blocked', 'repair', 'disposed'], true)) {
+                    $error = 'Bitte dokumentiere die Maßnahme zum nicht bestandenen Prüfschritt. Weitere Messwerte sind dafür nicht erforderlich.';
+                } else {
+                    $complete = true;
+                }
+            }
             RequestTimingService::stop('inspection_prepare');
             if ($error !== null) {
                 // Keep submitted values visible in the correction form.
@@ -298,15 +313,11 @@ final class InspectionController
                 $inspection->device_attributes_snapshot_json = json_encode($snapshot, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
                 $inspection->classification = trim((string) ($inspection->classification ?? '')) ?: 'native';
                 $inspection->warming_device_snapshot = !empty($_POST['warming_device']) ? 1 : 0;
-                $catalogId = (int) ($inspection->catalog_version_id ?? 0);
-                if ($catalogId <= 0) {
-                    $catalogId = InspectionTypeService::defaultCatalogId(InspectionTypeService::ELECTRICAL);
-                }
                 $inspection->catalog_version_id = $catalogId;
                 $inspection->updated_at = date(DATE_ATOM);
                 RequestTimingService::start('inspection_persist');
                 R::store($inspection);
-                self::storeChecklistAnswers((int) $inspection->id, $catalogId, $checklist);
+                InspectionDataService::replaceAnswers((int) $inspection->id, $answers, $catalogId);
                 if (InspectionDataService::measurements((int) $inspection->id) === []) {
                     $legacyMeasurements = json_decode((string) ($inspection->measurements_json ?? ''), true);
                     if (is_array($legacyMeasurements) && $legacyMeasurements !== []) {
@@ -326,11 +337,9 @@ final class InspectionController
                 $inspection->result_reason_code = $evaluation['reason_code'];
                 $inspection->result_reason_text = $evaluation['reason'];
                 $inspection->status = InspectionEvaluationService::isCompleted($evaluation['status']) ? 'completed' : $evaluation['status'];
-                $failedAction = trim((string) ($_POST['failed_action'] ?? ''));
                 if ($complete && $evaluation['status'] === InspectionEvaluationService::FAILED && !in_array($failedAction, ['blocked', 'repair', 'disposed'], true)) {
                     $error = 'Bei einer nicht bestandenen Prüfung bitte Sperre, Reparatur oder Entsorgung dokumentieren.';
                 }
-                $inspection->failed_action = $failedAction;
                 R::store($inspection);
                 DeviceFindingService::syncCustomerHint((int) $device->id, (int) $inspection->id, InspectionTypeService::ELECTRICAL, (string) $inspection->customer_hint);
                 if ($complete && $evaluation['status'] === InspectionEvaluationService::DATA_MISSING) {
@@ -424,7 +433,7 @@ final class InspectionController
     }
 
     /** @param array<string,string> $checklist */
-    private static function storeChecklistAnswers(int $inspectionId, int $catalogId, array $checklist): void
+    private static function checklistAnswers(int $catalogId, array $checklist): array
     {
         $catalog = R::getAll("SELECT * FROM inspection_catalog_item WHERE version_id = ? AND input_type = 'boolean' ORDER BY sort_order, id", [$catalogId]);
         $sourceKeys = [
@@ -451,7 +460,7 @@ final class InspectionController
                 'sort_order' => (int) $item['sort_order'],
             ];
         }
-        InspectionDataService::replaceAnswers($inspectionId, $answers, $catalogId);
+        return $answers;
     }
 
     /** Dedicated server-side ladder workflow; source answers remain tied to their catalog version. */

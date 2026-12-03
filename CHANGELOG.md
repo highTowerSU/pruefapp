@@ -1,5 +1,10 @@
 # Änderungsprotokoll
 
+## 03.12.2026 – Negative Prüfschritte ohne Messwerte abschließen
+
+- Beim Speichern führt ein nicht bestandener Prüfschritt mit dokumentierter Maßnahme zum Abschluss als „Nicht bestanden“. Weitere Messwerte sind dafür nicht erforderlich.
+- Revisionen: Prüfapp Prüfabschluss folgt. CENEOS PHP Base `5ce402a`.
+
 ## 03.12.2026 – Raumnummer im Tages- und Wochenreport
 
 - Die Raumspalte zeigt die Raumnummer oder, falls sie fehlt, den Raumnamen.
