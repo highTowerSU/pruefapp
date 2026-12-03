@@ -26,6 +26,7 @@ $data = [
         (object) ['id' => 1, 'name' => 'Werk', 'parent_customer_id' => 3],
         (object) ['id' => 2, 'name' => 'Büro', 'parent_customer_id' => 0],
         (object) ['id' => 3, 'name' => 'Gruppe', 'parent_customer_id' => 0],
+        (object) ['id' => 4, 'name' => 'Manueller Kunde', 'parent_customer_id' => 0, 'created_in_pruefapp' => 1],
     ],
     'sites' => [
         (object) ['id' => 1, 'name' => 'Halle', 'customer_id' => 1],
@@ -45,7 +46,7 @@ foreach (['customers', 'sites'] as $key) {
 $filter = new ReflectionMethod(StructureController::class, 'filterDirectory');
 $ids = static fn(array $rows): array => array_map(static fn($row): int => (int) $row->id, array_values($rows));
 $overview = $filter->invoke(null, $data, '');
-if ($ids($overview['customers']) !== [1, 3] || $ids($overview['sites']) !== [1] || $ids($overview['rooms']) !== [1]) {
+if ($ids($overview['customers']) !== [1, 3, 4] || $ids($overview['sites']) !== [1] || $ids($overview['rooms']) !== [1]) {
     throw new RuntimeException('Übersicht muss aktive Prüfungen, Oberkunden und via Bereich zugeordnete Räume abbilden.');
 }
 $search = $filter->invoke(null, $data, 'BÜRO');

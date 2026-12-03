@@ -1,5 +1,10 @@
 # Änderungsprotokoll
 
+## 03.12.2026 – Selbst angelegte Kunden bleiben sichtbar
+
+- In der PrüfApp angelegte Kunden bleiben in der Strukturübersicht sichtbar, auch wenn noch keine Prüfung erfasst ist.
+- Revisionen: Prüfapp manuelle Kunden folgt. CENEOS PHP Base `5ce402a`.
+
 ## 03.12.2026 – Kabellänge am Gerät
 
 - Die Kabellänge steht im Geräteformular und im Prüfungsformular direkt unter „Wärmegerät“. Neue Elektroprüfungen übernehmen den Gerätewert oder die letzte bekannte Länge aus einer früheren Prüfung.

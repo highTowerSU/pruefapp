@@ -609,6 +609,7 @@ function ensure_structure_schema(): void
         ],
         'oauthuser_customer' => ['include_descendants' => 'INTEGER NOT NULL DEFAULT 1'],
         'customer' => [
+            'created_in_pruefapp' => 'INTEGER NOT NULL DEFAULT 0',
             'code' => "TEXT NOT NULL DEFAULT ''", 'room_code_pattern' => "TEXT NOT NULL DEFAULT 'auto'", 'description' => 'TEXT NULL', 'comment' => 'TEXT NULL', 'metadata_json' => 'TEXT NULL',
             'sevdesk_customer_id' => "TEXT NOT NULL DEFAULT ''", 'sevdesk_customer_number' => "TEXT NOT NULL DEFAULT ''", 'tenant_id' => 'INTEGER NOT NULL DEFAULT 0', 'ceneos_customer_id' => 'INTEGER NULL',
             'invoice_recipient_name' => "TEXT NOT NULL DEFAULT ''", 'invoice_contact_name' => "TEXT NOT NULL DEFAULT ''", 'invoice_address_street' => "TEXT NOT NULL DEFAULT ''", 'invoice_address_zip' => "TEXT NOT NULL DEFAULT ''", 'invoice_address_city' => "TEXT NOT NULL DEFAULT ''", 'invoice_address_country' => "TEXT NOT NULL DEFAULT 'Deutschland'", 'sevdesk_contact_address_id' => "TEXT NOT NULL DEFAULT ''", 'sevdesk_contact_person_id' => "TEXT NOT NULL DEFAULT ''",

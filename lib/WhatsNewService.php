@@ -11,6 +11,12 @@ final class WhatsNewService
     public static function entries(): array
     {
         return array_merge([[
+            'id' => '2026-12-03-manual-customers-visible',
+            'date' => '03.12.2026',
+            'title' => 'Selbst angelegte Kunden bleiben sichtbar',
+            'items' => ['In der PrüfApp angelegte Kunden erscheinen auch ohne Prüfungen in der Strukturübersicht.'],
+            'base_revision' => '5ce402a',
+        ], [
             'id' => '2026-12-03-device-cable-length',
             'pruefapp_revision' => '1ffd700',
             'date' => '03.12.2026',

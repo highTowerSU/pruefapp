@@ -130,4 +130,9 @@ if (($response[0] ?? 0) !== 303 || R::count('customer') !== $customerCount + 1) 
     throw new RuntimeException('Ein neuer Kunde ohne übergeordneten Kunden muss gespeichert werden können.');
 }
 
+$created = R::findOne('customer', 'name = ?', ['Neuer Hauptkunde']);
+if ((int) ($created->created_in_pruefapp ?? 0) !== 1) {
+    throw new RuntimeException('Manuell angelegte Kunden müssen für die Standardübersicht gekennzeichnet sein.');
+}
+
 R::close();

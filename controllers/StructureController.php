@@ -162,6 +162,15 @@ class StructureController
             if ($matches($customer)) {
                 $visibleCustomers[$id] = true;
             }
+            if ($term === '' && !empty($customer->created_in_pruefapp)) {
+                $parentId = $id;
+                $seen = [];
+                while (isset($customers[$parentId]) && !isset($seen[$parentId])) {
+                    $visibleCustomers[$parentId] = true;
+                    $seen[$parentId] = true;
+                    $parentId = (int) $customers[$parentId]->parent_customer_id;
+                }
+            }
         }
         $visibleSites = [];
         foreach ($data['sites'] as $site) {
@@ -436,6 +445,9 @@ class StructureController
             $entity->area_id = $areaId > 0 ? $areaId : null;
         }
 
+        if ($type === 'customer' && $id === 0) {
+            $entity->created_in_pruefapp = 1;
+        }
         R::store($entity);
         if (in_array($type, ['customer', 'site'], true)) {
             try {
