@@ -3,7 +3,7 @@
 ## 03.12.2026 – Selbst angelegte Kunden bleiben sichtbar
 
 - In der PrüfApp angelegte Kunden bleiben in der Strukturübersicht sichtbar, auch wenn noch keine Prüfung erfasst ist.
-- Revisionen: Prüfapp manuelle Kunden folgt. CENEOS PHP Base `5ce402a`.
+- Revisionen: Prüfapp `d9b459e`. CENEOS PHP Base `5ce402a`.
 
 ## 03.12.2026 – Kabellänge am Gerät
 

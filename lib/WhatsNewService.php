@@ -12,6 +12,7 @@ final class WhatsNewService
     {
         return array_merge([[
             'id' => '2026-12-03-manual-customers-visible',
+            'pruefapp_revision' => 'd9b459e',
             'date' => '03.12.2026',
             'title' => 'Selbst angelegte Kunden bleiben sichtbar',
             'items' => ['In der PrüfApp angelegte Kunden erscheinen auch ohne Prüfungen in der Strukturübersicht.'],
