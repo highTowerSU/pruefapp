@@ -3,7 +3,7 @@
 ## 03.12.2026 – Geräteaktionen auf kleinen Bildschirmen
 
 - „Neue Prüfung“ und „Neues Gerät“ sind auf kleinen Bildschirmen über sichtbare Schnellzugriffe erreichbar. Filterwechsel laden nur die Geräteliste, wenn sie gezielt diese Liste aktualisieren.
-- Revisionen: Prüfapp Geräteaktionen folgt. CENEOS PHP Base `5ce402a`.
+- Revisionen: Prüfapp `64b8e98`. CENEOS PHP Base `5ce402a`.
 
 ## 03.12.2026 – Negative Prüfschritte ohne Messwerte abschließen
 

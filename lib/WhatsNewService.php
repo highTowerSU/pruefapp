@@ -12,6 +12,7 @@ final class WhatsNewService
     {
         return array_merge([[
             'id' => '2026-12-03-mobile-device-actions',
+            'pruefapp_revision' => '64b8e98',
             'date' => '03.12.2026',
             'title' => 'Geräteaktionen auf kleinen Bildschirmen',
             'items' => ['„Neue Prüfung“ und „Neues Gerät“ haben auf kleinen Bildschirmen einen direkten Schnellzugriff.'],
