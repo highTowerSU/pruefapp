@@ -12,6 +12,7 @@ final class WhatsNewService
     {
         return array_merge([[
             'id' => '2026-12-03-device-model-create-option',
+            'pruefapp_revision' => '4a4567f',
             'date' => '03.12.2026',
             'title' => 'Neue Gerätewerte direkt übernehmen',
             'items' => ['Ein neues Modell, ein neuer Hersteller oder eine neue Bezeichnung lässt sich per Klick auf „übernehmen“ oder mit Enter ins Gerät übernehmen.'],
