@@ -161,6 +161,7 @@ $routes = [
     ['GET', '/admin/pruefungen/{id}/companion', fn($params, $isHx) => InspectionCompanionController::panel($params, $isHx)],
     ['POST', '/admin/pruefungen/{id}/companion', fn($params, $isHx) => InspectionCompanionController::panel($params, $isHx)],
     ['GET', '/admin/pruefungen/{id}/companion/status', fn($params, $isHx) => InspectionCompanionController::status($params, $isHx)],
+    ['GET', '/companion', static fn($params, $isHx) => [303, ['Location' => url_for('profil') . '#companion-sessions'], '']],
     ['GET', '/companion/eingang', fn($params, $isHx) => InspectionCompanionController::inbox($params, $isHx)],
     ['GET', '/companion/ereignisse', fn($params, $isHx) => InspectionCompanionController::events($params, $isHx)],
     ['POST', '/companion/eingang/{id}/uebernehmen', fn($params, $isHx) => InspectionCompanionController::useItem($params, $isHx)],

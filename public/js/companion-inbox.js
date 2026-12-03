@@ -7,6 +7,13 @@
   let activeDraftTrigger = null;
   let activeMediaUploadComponent = null;
   const escapeHtml = (value) => String(value).replace(/[&<>'"]/g, (character) => ({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[character]));
+  const profileConnectUrl = document.currentScript?.dataset.companionConnectUrl;
+  const currentInbox = () => document.querySelector('[data-companion-inbox]');
+  const connectionPrompt = (button) => {
+    const url = button.dataset.companionConnectUrl || profileConnectUrl;
+    const link = url ? `<br><a class="btn btn-sm btn-primary mt-2" href="${escapeHtml(url)}"><i class="fa-solid fa-link me-1" aria-hidden="true"></i>Companion-App verbinden</a>` : '';
+    return `<div class="small">Noch kein Smartphone verbunden.${link}</div>`;
+  };
   const clipboardPng = async (blob) => {
     if (blob.type === 'image/png') return blob;
     const image = new Image();
@@ -77,7 +84,7 @@
     else { input.value = value; input.dispatchEvent(new Event('input', {bubbles: true})); input.dispatchEvent(new Event('change', {bubbles: true})); }
     input.focus();
   };
-  const bindInputs = (root) => {
+  const bindInputs = () => {
     document.querySelectorAll('[data-companion-for]').forEach((button) => {
       if (button.dataset.companionBound) return;
       button.dataset.companionBound = '1';
@@ -90,9 +97,10 @@
         if (old && button.getAttribute('aria-describedby')) { old.dispose(); return; }
         if (old) old.dispose();
         closePopovers(button);
+        const root = currentInbox();
         const content = root?.dataset.hasActiveConnection === '1'
           ? `<div hx-get="${root.dataset.inboxUrl}?field=${encodeURIComponent(button.dataset.companionFor)}" hx-trigger="load" hx-swap="innerHTML"><span class="small"><span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>Companion-Werte laden …</span></div>`
-          : `<div class="small">Noch kein Smartphone verbunden.<br><a class="btn btn-sm btn-primary mt-2" href="${button.dataset.companionConnectUrl || '/pruefapp/profil#companion-sessions'}"><i class="fa-solid fa-link me-1" aria-hidden="true"></i>Companion-App verbinden</a></div>`;
+          : connectionPrompt(button);
         const popover = new window.bootstrap.Popover(button, {html: true, sanitize: false, trigger: 'manual', placement: 'bottom', content});
         popover.show();
         window.htmx?.process(document.getElementById(button.getAttribute('aria-describedby') || ''));
@@ -121,7 +129,8 @@
       }
     });
   };
-  const openDraftPhotoChoices = (button, form, root) => {
+  const openDraftPhotoChoices = (button, form) => {
+    const root = currentInbox();
     activeDraftForm = form;
     activeDraftType = button.closest('.btn-group')?.querySelector('[data-open-typeplate]') ? 'type_plate' : '';
     activeDraftTrigger = button.closest('.btn-group')?.querySelector('[data-open-typeplate]') || button;
@@ -129,12 +138,12 @@
     if (old) old.dispose();
     const content = root?.dataset.hasActiveConnection === '1'
       ? `<div hx-get="${root.dataset.inboxUrl}?kind=photo" hx-trigger="load" hx-swap="innerHTML"><span class="small"><span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>Companion-Fotos laden …</span></div>`
-      : '<div class="small">Noch kein Smartphone verbunden.<br><a class="btn btn-sm btn-primary mt-2" href="/pruefapp/profil#companion-sessions"><i class="fa-solid fa-link me-1" aria-hidden="true"></i>Companion-App verbinden</a></div>';
+      : connectionPrompt(button);
     const popover = new window.bootstrap.Popover(button, {html: true, sanitize: false, trigger: 'manual', placement: 'bottom', content});
     popover.show();
     window.htmx?.process(document.getElementById(button.getAttribute('aria-describedby') || ''));
   };
-  const bindDraftPhotoSelectors = (root) => {
+  const bindDraftPhotoSelectors = () => {
     document.querySelectorAll('[data-stage-device-photo]').forEach((photo) => {
       const form = photo.closest('form.device-form');
       if (!form || photo.dataset.companionPhotoBound) return;
@@ -171,21 +180,22 @@
       });
       if (photo.closest('[data-media-upload-component]')) return;
       button.addEventListener('click', () => {
-        openDraftPhotoChoices(button, form, root);
+        openDraftPhotoChoices(button, form);
       });
     });
   };
-  const openMediaUploadPhotoChoices = (button, component, root) => {
+  const openMediaUploadPhotoChoices = (button, component) => {
+    const root = currentInbox();
     activeMediaUploadComponent = component;
     window.bootstrap?.Popover.getInstance(button)?.dispose();
     const content = root?.dataset.hasActiveConnection === '1'
       ? `<div hx-get="${root.dataset.inboxUrl}?kind=photo&picker=upload" hx-trigger="load" hx-swap="innerHTML"><span class="small"><span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>Companion-Fotos laden …</span></div>`
-      : `<div class="small">Noch kein Smartphone verbunden.<br><a class="btn btn-sm btn-primary mt-2" href="${button.dataset.companionConnectUrl || '/pruefapp/profil#companion-sessions'}"><i class="fa-solid fa-link me-1" aria-hidden="true"></i>Companion-App verbinden</a></div>`;
+      : connectionPrompt(button);
     const popover = new window.bootstrap.Popover(button, {html: true, sanitize: false, trigger: 'manual', placement: 'bottom', content});
     popover.show();
     window.htmx?.process(document.getElementById(button.getAttribute('aria-describedby') || ''));
   };
-  const bindMediaUploadComponents = (root) => {
+  const bindMediaUploadComponents = () => {
     document.querySelectorAll('[data-media-upload-component]').forEach((component) => {
       if (component.dataset.mediaUploadBound) return;
       component.dataset.mediaUploadBound = '1';
@@ -203,16 +213,15 @@
         const transfer = new DataTransfer(); transfer.items.add(new File([blob], `eingefuegtes-foto-${Date.now()}.${extension}`, {type: blob.type})); input.files = transfer.files;
         previewMediaUpload(component, blob); resetPaste();
       });
-      companion?.addEventListener('click', () => openMediaUploadPhotoChoices(companion, component, root));
+      companion?.addEventListener('click', () => openMediaUploadPhotoChoices(companion, component));
     });
   };
   document.addEventListener('click', (event) => {
     const button = event.target.closest('[data-companion-draft-photo]');
     if (!button || button.dataset.companionPhotoBound) return;
     const form = button.closest('form.device-form');
-    const root = document.querySelector('[data-companion-inbox]');
     if (!form) return;
-    openDraftPhotoChoices(button, form, root);
+    openDraftPhotoChoices(button, form);
   });
   document.addEventListener('click', (event) => {
     const choice = event.target.closest('[data-companion-choose]');
@@ -351,23 +360,23 @@
   document.addEventListener('keydown', (event) => { if (event.key === 'Escape') { closePopovers(); closeDraftPhotoPopovers(); closeInbox(); } });
   const connect = () => {
     const root = document.querySelector('[data-companion-inbox]');
-    bindDraftPhotoSelectors(root);
-    bindMediaUploadComponents(root);
+    bindDraftPhotoSelectors();
+    bindMediaUploadComponents();
     if (!root || !window.EventSource) return;
     if (stream) stream.close();
     stream = new EventSource(root.dataset.eventsUrl);
-    stream.addEventListener('companion-update', () => refresh(root));
+    stream.addEventListener('companion-update', () => refresh(currentInbox()));
     stream.onerror = () => {
       stream?.close(); stream = null;
       clearTimeout(reconnectTimer);
       reconnectTimer = setTimeout(connect, 1700);
     };
-    bindInputs(root);
-    bindDraftPhotoSelectors(root);
+    bindInputs();
+    bindDraftPhotoSelectors();
   };
   document.addEventListener('DOMContentLoaded', connect);
   document.body.addEventListener('htmx:afterSwap', (event) => {
     const root = event.target?.matches?.('[data-companion-inbox]') ? event.target : document.querySelector('[data-companion-inbox]');
-    if (root) { bindInputs(root); bindDraftPhotoSelectors(root); bindMediaUploadComponents(root); if (!stream) connect(); }
+    if (root) { bindInputs(); bindDraftPhotoSelectors(); bindMediaUploadComponents(); if (!stream) connect(); }
   });
 })();

@@ -20,6 +20,10 @@ $qrRenderer = (string) file_get_contents(dirname(__DIR__) . '/bin/render-qrcode-
 $companionInboxJs = (string) file_get_contents(dirname(__DIR__) . '/public/js/companion-inbox.js');
 
 $checks = [
+    [str_contains($routes, "'/companion', static fn")
+        && str_contains($layout, "data-companion-connect-url")
+        && !str_contains($companionInboxJs, '/pruefapp/profil'),
+        'Alle Companion-Einstiege müssen den Profilpfad der laufenden App verwenden.'],
     [str_contains($schema, 'CREATE TABLE IF NOT EXISTS inspection_companion_session') && str_contains($schema, 'token_hash'), 'Companion-Sitzungen werden nicht sicher und kurzlebig gespeichert.'],
     [str_contains($service, 'random_bytes(24)') && str_contains($service, "state IN ('pending', 'connected')") && str_contains($service, 'owner_user_id'), 'Die Kopplung besitzt keinen ausreichenden Token-, Ablauf- oder Nutzerbezug.'],
     [str_contains($service, 'time() + 28800') && str_contains($controller, 'inspectionForCompanion') && str_contains($controller, '$session[\'owner_user_id\']'), 'Die Companion-Kopplung bleibt nicht für die Arbeitsdauer ohne erneuten Login nutzbar.'],

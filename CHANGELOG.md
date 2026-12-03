@@ -1,5 +1,10 @@
 # Änderungsprotokoll
 
+## 03.12.2026 – Companion-Kopplung erreichbar
+
+- Die Companion-Schaltflächen und der direkte Einstieg führen zur Kopplung im Profil. Nach einer Aktualisierung des Eingangs verwenden die Schaltflächen den aktuellen Verbindungsstatus.
+- Revisionen: Prüfapp Companion folgt. CENEOS PHP Base `5ce402a`.
+
 ## 03.12.2026 – Selbst angelegte Kunden bleiben sichtbar
 
 - In der PrüfApp angelegte Kunden bleiben in der Strukturübersicht sichtbar, auch wenn noch keine Prüfung erfasst ist.

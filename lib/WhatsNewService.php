@@ -11,6 +11,12 @@ final class WhatsNewService
     public static function entries(): array
     {
         return array_merge([[
+            'id' => '2026-12-03-companion-entry',
+            'date' => '03.12.2026',
+            'title' => 'Companion-Kopplung erreichbar',
+            'items' => ['Der Companion-Einstieg und die Schaltflächen für Fotos und Barcodes führen zur Kopplung im Profil.'],
+            'base_revision' => '5ce402a',
+        ], [
             'id' => '2026-12-03-manual-customers-visible',
             'pruefapp_revision' => 'd9b459e',
             'date' => '03.12.2026',

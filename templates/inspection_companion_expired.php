@@ -16,7 +16,7 @@
                     </ol>
                     <p class="small text-body-secondary">Bereits übertragene Fotos und Barcodes bleiben am Prüfplatz erhalten. Zuletzt nicht übertragene Eingaben musst du nach dem Verbinden erneut senden.</p>
                     <div class="text-center">
-                        <a class="btn btn-primary" href="<?= htmlspecialchars(url_for(''), ENT_QUOTES, 'UTF-8') ?>"><i class="fa-solid fa-house me-2" aria-hidden="true"></i>Zur Prüfapp</a>
+                        <a class="btn btn-primary" href="<?= htmlspecialchars(url_for('companion'), ENT_QUOTES, 'UTF-8') ?>"><i class="fa-solid fa-link me-2" aria-hidden="true"></i>Zur Companion-Kopplung</a>
                     </div>
                 </div>
             </section>
