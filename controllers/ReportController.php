@@ -595,10 +595,60 @@ final class ReportController
 
     private static function dailyRows(array $deviceIds, string $date, string $examiner, int $customerId, string $toDate = ''): array
     {
-        if ($deviceIds === []) return [['Prüfnummer', 'Datum', 'Prüfer', 'Kunde', 'Gerät', 'Raum', 'Ergebnis', 'Regiezeit (Min.)', 'Regiebegründung']];
-        $marks = implode(',', array_fill(0, count($deviceIds), '?')); $args = $deviceIds; $where = ["i.device_id IN ($marks)", "COALESCE(i.archived_at, '')='' "]; if ($date !== '') { if ($toDate !== '') { $where[] = 'i.test_date >= ? AND i.test_date <= ?'; $args[] = $date; $args[] = $toDate; } else { $where[] = 'i.test_date = ?'; $args[] = $date; } } if ($examiner !== '') { $where[] = 'LOWER(i.examiner) LIKE ?'; $args[] = '%' . strtolower($examiner) . '%'; } if ($customerId > 0) { $where[] = 'c.id = ?'; $args[] = $customerId; }
-        $rows = [['Prüfnummer', 'Datum', 'Prüfer', 'Kunde', 'Gerät', 'Raum', 'Ergebnis', 'Regiezeit (Min.)', 'Regiebegründung']];
-        foreach (R::getAll("SELECT i.external_number, i.test_date, i.examiner, i.result_status, i.status, i.regie_minutes, i.regie_reason, d.external_number AS device_number, d.name AS device_name, c.name AS customer_name, s.name AS site_name, b.name AS building_name, f.name AS floor_name, r.number AS room_number FROM inspection i JOIN device d ON d.id=i.device_id LEFT JOIN room r ON r.id=d.room_id LEFT JOIN floor f ON f.id=r.floor_id LEFT JOIN building b ON b.id=f.building_id LEFT JOIN site s ON s.id=b.site_id LEFT JOIN customer c ON c.id=s.customer_id WHERE " . implode(' AND ', $where) . ' ORDER BY c.name, i.examiner, i.test_date, i.id', $args) as $row) $rows[] = [(string) $row['external_number'], (string) $row['test_date'], display_examiner_name((string) $row['examiner']), (string) $row['customer_name'], (string) $row['device_number'] . ' · ' . (string) $row['device_name'], trim(implode(' · ', array_filter([$row['site_name'], $row['building_name'], $row['floor_name'], $row['room_number']]))) ?: '—', InspectionEvaluationService::presentation((string) $row['result_status'], (string) $row['status'])['label'], (int) $row['regie_minutes'], (string) $row['regie_reason']];
+        $rows = [['Prüfnummer', 'Datum', 'Prüfer', 'Kunde', 'Gerät', 'Raum-Nr.', 'Ergebnis', 'Regiezeit (Min.)', 'Regiebegründung']];
+        if ($deviceIds === []) {
+            return $rows;
+        }
+        $marks = implode(',', array_fill(0, count($deviceIds), '?'));
+        $args = $deviceIds;
+        $where = ["i.device_id IN ($marks)", "COALESCE(i.archived_at, '') = ''"];
+        if ($date !== '') {
+            $where[] = $toDate !== '' ? 'i.test_date BETWEEN ? AND ?' : 'i.test_date = ?';
+            $args[] = $date;
+            if ($toDate !== '') {
+                $args[] = $toDate;
+            }
+        }
+        if ($examiner !== '') {
+            $where[] = 'LOWER(i.examiner) LIKE ?';
+            $args[] = '%' . strtolower($examiner) . '%';
+        }
+        if ($customerId > 0) {
+            $where[] = 'c.id = ?';
+            $args[] = $customerId;
+        }
+
+        $results = R::getAll(
+            "SELECT i.external_number, i.test_date, i.examiner, i.result_status, i.status, i.regie_minutes,
+                    i.regie_reason, d.external_number AS device_number, d.name AS device_name,
+                    c.name AS customer_name, r.number AS room_number, r.name AS room_name
+             FROM inspection i JOIN device d ON d.id = i.device_id
+             LEFT JOIN room r ON r.id = d.room_id
+             LEFT JOIN area a ON a.id = r.area_id
+             LEFT JOIN floor f ON f.id = COALESCE(NULLIF(r.floor_id, 0), a.floor_id)
+             LEFT JOIN building b ON b.id = f.building_id
+             LEFT JOIN site s ON s.id = b.site_id
+             LEFT JOIN customer c ON c.id = s.customer_id
+             WHERE " . implode(' AND ', $where) . ' ORDER BY c.name, i.examiner, i.test_date, i.id',
+            $args
+        );
+        foreach ($results as $row) {
+            $room = trim((string) $row['room_number']);
+            if ($room === '') {
+                $room = trim((string) $row['room_name']);
+            }
+            $rows[] = [
+                (string) $row['external_number'],
+                (string) $row['test_date'],
+                display_examiner_name((string) $row['examiner']),
+                (string) $row['customer_name'],
+                (string) $row['device_number'] . ' · ' . (string) $row['device_name'],
+                $room !== '' ? $room : '—',
+                InspectionEvaluationService::presentation((string) $row['result_status'], (string) $row['status'])['label'],
+                (int) $row['regie_minutes'],
+                (string) $row['regie_reason'],
+            ];
+        }
         return $rows;
     }
 
@@ -735,7 +785,7 @@ final class ReportController
         $lastColumn = '';
         $n = $columnCount;
         while ($n > 0) { $n--; $lastColumn = chr(65 + ($n % 26)) . $lastColumn; $n = intdiv($n, 26); }
-        $widthMap = ['Gerätenummer' => '3.0cm', 'Bezeichnung' => '4.8cm', 'Hersteller' => '3.8cm', 'Typ/Modell' => '4.2cm', 'Kunde' => '4.5cm', 'Standort' => '4.2cm', 'Gebäude' => '4.2cm', 'Etage' => '3.0cm', 'Bereich' => '3.0cm', 'Raum' => '3.5cm', 'Letzte Prüfnummer' => '3.6cm', 'Letzte Prüfung' => '3.2cm', 'Nächste Prüfung' => '3.2cm', 'Ergebnis' => '3.4cm', 'Quote' => '2.8cm', 'Prüfung' => '6.2cm', 'Wert' => '11.5cm'];
+        $widthMap = ['Gerätenummer' => '3.0cm', 'Bezeichnung' => '4.8cm', 'Hersteller' => '3.8cm', 'Typ/Modell' => '4.2cm', 'Kunde' => '4.5cm', 'Standort' => '4.2cm', 'Gebäude' => '4.2cm', 'Etage' => '3.0cm', 'Bereich' => '3.0cm', 'Raum' => '3.5cm', 'Raum-Nr.' => '2.5cm', 'Letzte Prüfnummer' => '3.6cm', 'Letzte Prüfung' => '3.2cm', 'Nächste Prüfung' => '3.2cm', 'Ergebnis' => '3.4cm', 'Quote' => '2.8cm', 'Prüfung' => '6.2cm', 'Wert' => '11.5cm'];
         $widths = array_map(static fn($header): string => $widthMap[(string) $header] ?? '3.5cm', $headers);
         $columns = ''; foreach (array_slice($widths, 0, $columnCount) as $index => $width) $columns .= '<table:table-column table:style-name="Col' . ($index + 1) . '"/>';
         $columnStyles = ''; foreach (array_slice($widths, 0, $columnCount) as $index => $width) $columnStyles .= '<style:style style:name="Col' . ($index + 1) . '" style:family="table-column"><style:table-column-properties style:column-width="' . $width . '"/></style:style>';

@@ -11,6 +11,12 @@ final class WhatsNewService
     public static function entries(): array
     {
         return array_merge([[
+            'id' => '2026-12-03-short-daily-room',
+            'date' => '03.12.2026',
+            'title' => 'Lesbare Raumnummer im Tagesreport',
+            'items' => ['Tages- und Wochenreports zeigen die Raumnummer oder den Raumnamen direkt in der Raumspalte.'],
+            'base_revision' => '5ce402a',
+        ], [
             'id' => '2026-12-03-typeplate-proposal-visible',
             'pruefapp_revision' => '89da23c',
             'date' => '03.12.2026',
