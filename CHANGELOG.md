@@ -1,5 +1,10 @@
 # Änderungsprotokoll
 
+## 03.12.2026 – Kundenfilter in der Geräteübersicht
+
+- Der Kundenfilter bietet nur Kunden an, für die Geräte in der Geräteübersicht verfügbar sind.
+- Revisionen: Prüfapp Kundenfilter folgt. CENEOS PHP Base `5ce402a`.
+
 ## 03.12.2026 – Geräteaktionen auf kleinen Bildschirmen
 
 - „Neue Prüfung“ und „Neues Gerät“ sind auf kleinen Bildschirmen über sichtbare Schnellzugriffe erreichbar. Filterwechsel laden nur die Geräteliste, wenn sie gezielt diese Liste aktualisieren.

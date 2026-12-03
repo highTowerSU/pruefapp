@@ -11,6 +11,12 @@ final class WhatsNewService
     public static function entries(): array
     {
         return array_merge([[
+            'id' => '2026-12-03-device-customer-filter',
+            'date' => '03.12.2026',
+            'title' => 'Kundenfilter in der Geräteübersicht',
+            'items' => ['Zur Auswahl stehen Kunden, für die Geräte in der Geräteübersicht verfügbar sind.'],
+            'base_revision' => '5ce402a',
+        ], [
             'id' => '2026-12-03-mobile-device-actions',
             'pruefapp_revision' => '64b8e98',
             'date' => '03.12.2026',

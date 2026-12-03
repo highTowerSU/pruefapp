@@ -87,6 +87,9 @@ class DeviceController
             if ($allowedCustomers === []) $where[] = '1 = 0';
             else { $where[] = 'c.id IN (' . implode(',', array_fill(0, count($allowedCustomers), '?')) . ')'; array_push($paramsQuery, ...$allowedCustomers); }
         }
+        // Customer choices cover all accessible devices, independently of the current filters and page.
+        $customerOptionWhere = implode(' AND ', ['c.id IS NOT NULL', ...$where]);
+        $customerOptionParams = $paramsQuery;
         if ($customerId > 0) { $where[] = 'c.id = ?'; $paramsQuery[] = $customerId; }
         if ($siteId > 0) { $where[] = 's.id = ?'; $paramsQuery[] = $siteId; }
         if ($buildingId > 0) { $where[] = 'b.id = ?'; $paramsQuery[] = $buildingId; }
@@ -171,6 +174,14 @@ class DeviceController
             $buildingIds = array_fill_keys(array_map(static fn($building): int => (int) $building->id, $buildings), true);
             $floors = array_values(array_filter($floors, static fn($floor): bool => isset($buildingIds[(int) $floor->building_id])));
         }
+        $filterCustomerIds = array_fill_keys(R::getCol(
+            'SELECT DISTINCT c.id FROM device d' . $structureJoin . ' WHERE ' . $customerOptionWhere,
+            $customerOptionParams
+        ), true);
+        $filterCustomers = array_values(array_filter(
+            $customers,
+            static fn($customer): bool => isset($filterCustomerIds[(int) $customer->id])
+        ));
         $entityLabel = static function ($entity): string {
             $code = trim((string) ($entity->code ?? ''));
             $name = trim((string) ($entity->name ?? ''));
@@ -280,6 +291,7 @@ class DeviceController
                 'rooms' => $rooms,
                 'roomLabels' => $roomLabels,
                 'customers' => $customers,
+                'filterCustomers' => $filterCustomers,
                 'sites' => $sites,
                 'buildings' => $buildings,
                 'floors' => $floors,
