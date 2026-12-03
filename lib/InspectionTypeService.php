@@ -159,12 +159,62 @@ final class InspectionTypeService
     /** @return array<string,mixed> */
     public static function deviceAttributes(int $deviceId, string $type): array
     {
+        return self::deviceAttributesById([$deviceId], $type)[$deviceId] ?? [];
+    }
+
+    /** @return array<int,array<string,mixed>> */
+    public static function deviceAttributesById(array $deviceIds, string $type): array
+    {
+        if ($deviceIds === []) {
+            return [];
+        }
+        $marks = implode(',', array_fill(0, count($deviceIds), '?'));
+        $rows = R::getAll(
+            "SELECT device_id, attribute_key, value_json FROM device_attribute
+             WHERE inspection_type_code = ? AND device_id IN ($marks)",
+            [self::normalize($type), ...$deviceIds]
+        );
         $values = [];
-        foreach (R::getAll('SELECT attribute_key, value_json FROM device_attribute WHERE device_id = ? AND inspection_type_code = ?', [$deviceId, self::normalize($type)]) as $row) {
+        foreach ($rows as $row) {
             $decoded = json_decode((string) $row['value_json'], true);
-            $values[(string) $row['attribute_key']] = is_array($decoded) ? ($decoded['value'] ?? null) : $decoded;
+            $values[(int) $row['device_id']][(string) $row['attribute_key']] =
+                is_array($decoded) ? ($decoded['value'] ?? null) : $decoded;
         }
         return $values;
+    }
+
+    public static function electricalCableLength(int $deviceId, array $attributes, ?array $inspections = null): ?float
+    {
+        if (array_key_exists('cable_length_m', $attributes)) {
+            return self::normalizeCableLength($attributes['cable_length_m']);
+        }
+
+        $inspections ??= R::getAll(
+            "SELECT cable_length_m FROM inspection WHERE device_id = ? AND COALESCE(archived_at, '') = ''
+             AND cable_length_m > 0 ORDER BY test_date DESC, id DESC LIMIT 1",
+            [$deviceId]
+        );
+        foreach ($inspections as $inspection) {
+            $value = is_array($inspection) ? ($inspection['cable_length_m'] ?? null) : ($inspection->cable_length_m ?? null);
+            $length = self::normalizeCableLength($value);
+            if ($length !== null && $length > 0) {
+                return $length;
+            }
+        }
+        return null;
+    }
+
+    public static function normalizeCableLength(mixed $value): ?float
+    {
+        if (!is_string($value) && !is_int($value) && !is_float($value)) {
+            return null;
+        }
+        $text = str_replace(',', '.', trim((string) $value));
+        if (!is_numeric($text)) {
+            return null;
+        }
+        $length = (float) $text;
+        return is_finite($length) && $length >= 0 ? $length : null;
     }
 
     /** @param array<string,mixed> $attributes */

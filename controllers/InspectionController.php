@@ -110,7 +110,14 @@ final class InspectionController
         $inspection->inspection_type_code = $typeCode;
         $inspection->warming_device_snapshot = (int) ($device->warming_device ?? 0);
         $inspection->catalog_version_id = InspectionTypeService::defaultCatalogId($typeCode);
-        $inspection->device_attributes_snapshot_json = json_encode(InspectionTypeService::deviceAttributes((int) $device->id, $typeCode), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        $attributes = InspectionTypeService::deviceAttributes((int) $device->id, $typeCode);
+        if ($typeCode === InspectionTypeService::ELECTRICAL) {
+            $length = InspectionTypeService::electricalCableLength((int) $device->id, $attributes);
+            $inspection->cable_length_m = $length;
+            $inspection->rsl_limit_ohm = InspectionEvaluationService::rslLimit($length);
+            $attributes['cable_length_m'] = $length;
+        }
+        $inspection->device_attributes_snapshot_json = json_encode($attributes, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
         $inspection->raw_json = '{}';
         $inspection->checklist_json = '[]';
         $inspection->measurements_json = '[]';
@@ -183,6 +190,16 @@ final class InspectionController
         if (trim((string) ($inspection->next_due_date ?? '')) === '' && trim((string) ($inspection->test_date ?? '')) !== '') {
             $inspection->next_due_date = date('Y-m-d', strtotime((string) $inspection->test_date . ' +1 year'));
         }
+        $previousCableLength = InspectionTypeService::normalizeCableLength($inspection->cable_length_m);
+        $wasCompleted = InspectionEvaluationService::isCompleted((string) $inspection->result_status);
+        if (!$wasCompleted && $previousCableLength === null) {
+            $snapshot = json_decode((string) ($inspection->device_attributes_snapshot_json ?? ''), true);
+            if (!is_array($snapshot) || !array_key_exists('cable_length_m', $snapshot)) {
+                $attributes = InspectionTypeService::deviceAttributes((int) $device->id, InspectionTypeService::ELECTRICAL);
+                $previousCableLength = InspectionTypeService::electricalCableLength((int) $device->id, $attributes);
+                $inspection->cable_length_m = $previousCableLength;
+            }
+        }
         $error = null;
         $correctionMode = current_user_has_role('admin', 'editor', 'inspector');
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -242,19 +259,13 @@ final class InspectionController
                 $error = 'Diese Prüfnummer ist bereits vergeben.';
             }
             $inspection->external_number = $numberWithYear;
-            $cableText = str_replace(',', '.', trim((string) ($inspection->cable_length_m ?? '')));
-            $cableLength = $cableText !== '' && is_numeric($cableText) ? (float) $cableText : null;
+            $cableLength = InspectionTypeService::normalizeCableLength($inspection->cable_length_m);
+            if ($error === null && $inspection->cable_length_m !== '' && $cableLength === null) {
+                $error = 'Bitte gib eine gültige Kabellänge in Metern an.';
+            }
             $inspection->cable_length_m = $cableLength;
             $warmingDevice = !empty($_POST['warming_device']);
             $inspection->warming_device_snapshot = $warmingDevice ? 1 : 0;
-            if ($error === null) {
-                InspectionTypeService::saveDeviceAttributes((int) $device->id, InspectionTypeService::ELECTRICAL, [
-                    'cable_length_m' => $cableLength ?? '',
-                    'warming_device' => $warmingDevice,
-                ]);
-                R::exec('UPDATE device SET warming_device = ? WHERE id = ?', [$warmingDevice ? 1 : 0, (int) $device->id]);
-                $inspection->device_attributes_snapshot_json = json_encode(InspectionTypeService::deviceAttributes((int) $device->id, InspectionTypeService::ELECTRICAL), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
-            }
             $inspection->rsl_limit_ohm = InspectionEvaluationService::rslLimit($cableLength);
             $inspection->inspection_type = ['I' => 'Schutzklasse I', 'II' => 'Schutzklasse II', 'III' => 'Schutzklasse III'][$inspection->protection_class] ?? $inspection->inspection_type;
             if (!current_user_has_role('admin')) {
@@ -276,6 +287,15 @@ final class InspectionController
             } elseif ($complete && !examiner_has_report_signature((string) $inspection->examiner)) {
                 $error = 'Der eingetragene Prüfer hat keine hinterlegte Unterschrift. Die Prüfung kann erst danach abgeschlossen werden.';
             } else {
+                $deviceAttributes = ['warming_device' => $warmingDevice];
+                if (!$wasCompleted && $cableLength !== $previousCableLength) {
+                    $deviceAttributes['cable_length_m'] = $cableLength ?? '';
+                }
+                InspectionTypeService::saveDeviceAttributes((int) $device->id, InspectionTypeService::ELECTRICAL, $deviceAttributes);
+                R::exec('UPDATE device SET warming_device = ? WHERE id = ?', [$warmingDevice ? 1 : 0, (int) $device->id]);
+                $snapshot = InspectionTypeService::deviceAttributes((int) $device->id, InspectionTypeService::ELECTRICAL);
+                $snapshot['cable_length_m'] = $cableLength;
+                $inspection->device_attributes_snapshot_json = json_encode($snapshot, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
                 $inspection->classification = trim((string) ($inspection->classification ?? '')) ?: 'native';
                 $inspection->warming_device_snapshot = !empty($_POST['warming_device']) ? 1 : 0;
                 $catalogId = (int) ($inspection->catalog_version_id ?? 0);

@@ -253,8 +253,25 @@ class DeviceController
                 $mediaByDevice[(int) $media['device_id']][] = $media;
             }
         }
+        $cableLengths = [];
+        if (current_user_has_role('admin', 'editor')) {
+            $electricalAttributes = InspectionTypeService::deviceAttributesById(
+                array_keys($inspections),
+                InspectionTypeService::ELECTRICAL
+            );
+            foreach ($devices as $device) {
+                $rowDeviceId = (int) $device->id;
+                $attributes = $electricalAttributes[$rowDeviceId] ?? [];
+                $cableLengths[$rowDeviceId] = InspectionTypeService::electricalCableLength(
+                    $rowDeviceId,
+                    $attributes,
+                    $inspections[$rowDeviceId]
+                );
+            }
+        }
         $content = render_template('device_index.php', [
                 'devices' => $devices,
+                'cableLengths' => $cableLengths,
                 'inspections' => $inspections,
                 'rooms' => $rooms,
                 'roomLabels' => $roomLabels,
@@ -344,6 +361,13 @@ class DeviceController
             $_SESSION['fehlermeldung'] = 'Metadaten müssen ein JSON-Objekt sein.';
             return [303, ['Location' => url_for('geraete')], ''];
         }
+        $hasCableLength = array_key_exists('cable_length_m', $_POST);
+        $cableLength = InspectionTypeService::normalizeCableLength($_POST['cable_length_m'] ?? null);
+        if ($hasCableLength && $_POST['cable_length_m'] !== '' && $cableLength === null) {
+            $_SESSION['fehlermeldung'] = 'Bitte gib eine gültige Kabellänge in Metern an.';
+            return [303, ['Location' => url_for('geraete' . ($id > 0 ? '?device_id=' . $id : ''))], ''];
+        }
+
         $device->name = $name;
         $device->room_id = $roomId;
         $device->serial_number = trim((string) ($_POST['serial_number'] ?? ''));
@@ -362,6 +386,11 @@ class DeviceController
         $device->updated_at = date(DATE_ATOM);
         if (!$device->created_at) $device->created_at = $device->updated_at;
         R::store($device);
+        if ($hasCableLength && ($id > 0 || $cableLength !== null)) {
+            InspectionTypeService::saveDeviceAttributes((int) $device->id, InspectionTypeService::ELECTRICAL, [
+                'cable_length_m' => $cableLength ?? '',
+            ]);
+        }
         $draftPhotoToken = trim((string) ($_POST['new_device_draft_token'] ?? ''));
         if ($id === 0 && $draftPhotoToken !== '') {
             try { DeviceDraftMediaService::consume($draftPhotoToken, (int) (current_user()->id ?? 0), (int) $device->id); }

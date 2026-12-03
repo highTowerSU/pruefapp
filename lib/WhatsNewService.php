@@ -11,6 +11,12 @@ final class WhatsNewService
     public static function entries(): array
     {
         return array_merge([[
+            'id' => '2026-12-03-device-cable-length',
+            'date' => '03.12.2026',
+            'title' => 'Kabellänge am Gerät',
+            'items' => ['Die Kabellänge steht direkt unter „Wärmegerät“ und wird bei neuen Elektroprüfungen automatisch übernommen.'],
+            'base_revision' => '5ce402a',
+        ], [
             'id' => '2026-12-03-structure-directory',
             'pruefapp_revision' => '629e977',
             'date' => '03.12.2026',
