@@ -1,5 +1,10 @@
 # Änderungsprotokoll
 
+## 03.12.2026 – BGHW-Kurs im Profil
+
+- Bei der Prüfberechtigung für Leitern und Tritte ist das offizielle BGHW-Onlinetraining verlinkt.
+- Revisionen: Prüfapp BGHW folgt. CENEOS PHP Base `5ce402a`.
+
 ## 03.12.2026 – Befähigte Techniker können Prüfungen erfassen
 
 - Techniker mit gültiger Befähigung und Unterschrift können Geräte bei zugeordneten Kunden anlegen und ihre freigegebenen Prüfarten erfassen.

@@ -86,7 +86,12 @@
       <div class="card-header fw-semibold"><i class="fa-solid fa-user-shield me-2" aria-hidden="true"></i>Prüfberechtigungen</div>
       <div class="list-group list-group-flush">
         <?php foreach ($inspectionTypes as $inspectionType): $code = (string) $inspectionType['code']; $permission = $inspectionPermissions[$code] ?? ['allowed' => false, 'message' => 'Prüfberechtigung wird geprüft.']; ?>
-          <div class="list-group-item"><div class="d-flex justify-content-between gap-2"><strong><i class="fa-solid <?= htmlspecialchars((string) ($inspectionType['icon'] ?? 'fa-clipboard-check'), ENT_QUOTES) ?> me-1" aria-hidden="true"></i><?= htmlspecialchars((string) $inspectionType['name']) ?></strong><span class="badge <?= !empty($permission['allowed']) ? (!empty($permission['grace']) ? 'text-bg-warning text-dark' : 'text-bg-success') : 'text-bg-danger' ?>"><?= !empty($permission['allowed']) ? (!empty($permission['grace']) ? 'Kulanzfrist' : 'erlaubt') : 'noch nicht erlaubt' ?></span></div><?php if (empty($permission['allowed']) || !empty($permission['warnings'])): ?><div class="small <?= !empty($permission['warnings']) ? 'text-warning' : 'text-body-secondary' ?> mt-1"><?= htmlspecialchars((string) ($permission['message'] ?: implode(' ', (array) ($permission['warnings'] ?? [])))) ?></div><?php endif; ?></div>
+          <div class="list-group-item"><div class="d-flex justify-content-between gap-2"><strong><i class="fa-solid <?= htmlspecialchars((string) ($inspectionType['icon'] ?? 'fa-clipboard-check'), ENT_QUOTES) ?> me-1" aria-hidden="true"></i><?= htmlspecialchars((string) $inspectionType['name']) ?></strong><span class="badge <?= !empty($permission['allowed']) ? (!empty($permission['grace']) ? 'text-bg-warning text-dark' : 'text-bg-success') : 'text-bg-danger' ?>"><?= !empty($permission['allowed']) ? (!empty($permission['grace']) ? 'Kulanzfrist' : 'erlaubt') : 'noch nicht erlaubt' ?></span></div><?php if (empty($permission['allowed']) || !empty($permission['warnings'])): ?><div class="small <?= !empty($permission['warnings']) ? 'text-warning' : 'text-body-secondary' ?> mt-1"><?= htmlspecialchars((string) ($permission['message'] ?: implode(' ', (array) ($permission['warnings'] ?? [])))) ?></div><?php endif; ?><?php if ($code === InspectionTypeService::LADDER): ?>
+            <a class="btn btn-sm btn-outline-primary mt-2" href="https://training.leiter-check.bghw.de/"
+               target="_blank" rel="noopener noreferrer">
+              <i class="fa-solid fa-graduation-cap me-1" aria-hidden="true"></i>BGHW-Kurs „Leitern und Tritte“
+            </a>
+          <?php endif; ?></div>
         <?php endforeach; ?>
       </div>
     </section>
