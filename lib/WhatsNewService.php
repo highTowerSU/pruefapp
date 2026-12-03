@@ -12,6 +12,7 @@ final class WhatsNewService
     {
         return array_merge([[
             'id' => '2026-12-03-failed-check-completion',
+            'pruefapp_revision' => 'dcc5884',
             'date' => '03.12.2026',
             'title' => 'Negative Prüfschritte direkt abschließen',
             'items' => ['Bei einem nicht bestandenen Prüfschritt und dokumentierter Maßnahme wird die Prüfung beim Speichern ohne weitere Messwerte als „Nicht bestanden“ abgeschlossen.'],
