@@ -12,6 +12,7 @@ final class WhatsNewService
     {
         return array_merge([[
             'id' => '2026-12-03-device-customer-filter',
+            'pruefapp_revision' => '3e9e914',
             'date' => '03.12.2026',
             'title' => 'Kundenfilter in der Geräteübersicht',
             'items' => ['Zur Auswahl stehen Kunden, für die Geräte in der Geräteübersicht verfügbar sind.'],

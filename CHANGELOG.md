@@ -3,7 +3,7 @@
 ## 03.12.2026 – Kundenfilter in der Geräteübersicht
 
 - Der Kundenfilter bietet nur Kunden an, für die Geräte in der Geräteübersicht verfügbar sind.
-- Revisionen: Prüfapp Kundenfilter folgt. CENEOS PHP Base `5ce402a`.
+- Revisionen: Prüfapp `3e9e914`. CENEOS PHP Base `5ce402a`.
 
 ## 03.12.2026 – Geräteaktionen auf kleinen Bildschirmen
 
