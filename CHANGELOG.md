@@ -4,7 +4,7 @@
 
 - Die Strukturübersicht zeigt Kunden und Standorte mit Prüfungen. Die Suche lädt per HTMX auch Einträge ohne Prüfungen und kennzeichnet sie. Beim Anlegen stehen bestehende Einträge weiter zur Auswahl.
 - Formulare, Fotos, Löschzähler und SevDesk-Kontakte werden beim Aufklappen nachgeladen. Der Abgleich mit dem gemeinsamen Kundenverzeichnis lässt sich separat starten.
-- Revisionen: Prüfapp folgt; CENEOS PHP Base `5ce402a`.
+- Revisionen: Prüfapp `629e977`; CENEOS PHP Base `5ce402a`.
 
 ## 18.11.2026 – Menübereich beim Mandantenwechsel beibehalten
 

@@ -12,6 +12,7 @@ final class WhatsNewService
     {
         return array_merge([[
             'id' => '2026-12-03-structure-directory',
+            'pruefapp_revision' => '629e977',
             'date' => '03.12.2026',
             'title' => 'Schnellere Strukturübersicht',
             'items' => [
