@@ -11,6 +11,16 @@ $sitesById = $byId($sites);
 $buildingsById = $byId($buildings);
 $floorsById = $byId($floors);
 $areasById = $byId($areas);
+$roomContext = ['sites' => $sitesById, 'customers' => $customersById];
+$roomsByFloor = [];
+foreach ($rooms as $room) {
+    $floorId = (int) $room->floor_id ?: (int) ($areasById[(int) $room->area_id]->floor_id ?? 0);
+    $roomsByFloor[$floorId][] = $room;
+}
+$floorsByBuilding = [];
+foreach ($floors as $floor) {
+    $floorsByBuilding[(int) $floor->building_id][] = $floor;
+}
 $customerScopeByOwner = [];
 foreach ($customers as $customer) {
     $descendantId = (int) $customer->id;
@@ -26,67 +36,6 @@ foreach ($customers as $customer) {
         $customerScopeByOwner[$ownerId][] = $descendantId;
     }
 }
-
-// Counts shown in the destructive cascade confirmation.  They are calculated
-// here (rather than guessed in JavaScript) so the warning reflects the data
-// that will actually be removed by the controller.
-$cascadeCounts = static function (string $type, $item) use ($customerScopeByOwner): array {
-    $in = static function (array $ids): string {
-        return implode(',', array_fill(0, count($ids), '?'));
-    };
-    $ids = static function (string $sql, array $params): array {
-        if ($params === []) return [];
-        return array_map('intval', \RedBeanPHP\R::getCol($sql, $params));
-    };
-
-    $customerIds = $siteIds = $buildingIds = $floorIds = $areaIds = $roomIds = [];
-    if ($type === 'customer') {
-        $customerIds = array_values(array_unique(array_map('intval', $customerScopeByOwner[(int) $item->id] ?? [(int) $item->id])));
-        $p = $in($customerIds);
-        $siteIds = $ids("SELECT id FROM site WHERE customer_id IN ($p)", $customerIds);
-    } elseif ($type === 'site') {
-        $siteIds = [(int) $item->id];
-    } elseif ($type === 'building') {
-        $buildingIds = [(int) $item->id];
-    } elseif ($type === 'floor') {
-        $floorIds = [(int) $item->id];
-    } elseif ($type === 'area') {
-        $areaIds = [(int) $item->id];
-    }
-
-    if ($siteIds !== []) {
-        $p = $in($siteIds);
-        $buildingIds = $ids("SELECT id FROM building WHERE site_id IN ($p)", $siteIds);
-    }
-    if ($buildingIds !== []) {
-        $p = $in($buildingIds);
-        $floorIds = $ids("SELECT id FROM floor WHERE building_id IN ($p)", $buildingIds);
-    }
-    if ($floorIds !== []) {
-        $p = $in($floorIds);
-        $areaIds = $ids("SELECT id FROM area WHERE floor_id IN ($p)", $floorIds);
-        $roomIds = $ids("SELECT id FROM room WHERE floor_id IN ($p)", $floorIds);
-    }
-    if ($areaIds !== []) {
-        $p = $in($areaIds);
-        $areaRoomIds = $ids("SELECT id FROM room WHERE area_id IN ($p)", $areaIds);
-        $roomIds = array_values(array_unique(array_merge($roomIds, $areaRoomIds)));
-    }
-    if ($roomIds === [] && $type === 'room') $roomIds = [(int) $item->id];
-
-    $deviceCount = 0;
-    $inspectionCount = 0;
-    if ($roomIds !== []) {
-        $p = $in($roomIds);
-        $deviceCount = (int) \RedBeanPHP\R::getCell("SELECT COUNT(*) FROM device WHERE room_id IN ($p)", $roomIds);
-        $inspectionCount = (int) \RedBeanPHP\R::getCell("SELECT COUNT(*) FROM inspection i JOIN device d ON d.id = i.device_id WHERE d.room_id IN ($p)", $roomIds);
-    }
-    return [
-        'sites' => count($siteIds), 'buildings' => count($buildingIds), 'floors' => count($floorIds),
-        'areas' => count($areaIds), 'rooms' => count($roomIds), 'devices' => $deviceCount,
-        'inspections' => $inspectionCount,
-    ];
-};
 
 $siteCountByCustomer = [];
 foreach ($sites as $site) {
@@ -120,7 +69,7 @@ $floorDisplayLabel = static function ($floor, $building): string {
 };
 
 $filterContext = static function (string $type, $item) use (
-    $customersById, $sitesById, $buildingsById, $floorsById, $customerScopeByOwner
+    $customersById, $sitesById, $buildingsById, $floorsById, $areasById, $customerScopeByOwner
 ): array {
     $customerId = $siteId = $buildingId = $floorId = 0;
     if ($type === 'customer') {
@@ -132,7 +81,9 @@ $filterContext = static function (string $type, $item) use (
         if ($type === 'building') {
             $building = $item;
         } else {
-            $floor = $type === 'floor' ? $item : ($floorsById[(int) $item->floor_id] ?? null);
+            $parentFloorId = (int) ($item->floor_id ?? 0)
+                ?: (int) ($areasById[(int) ($item->area_id ?? 0)]->floor_id ?? 0);
+            $floor = $type === 'floor' ? $item : ($floorsById[$parentFloorId] ?? null);
             $floorId = (int) ($floor->id ?? 0);
             $building = $buildingsById[(int) ($floor->building_id ?? 0)] ?? null;
         }
@@ -306,24 +257,47 @@ $form = static function (string $type, $entity = null) use (
 <?php if ($type === 'customer'): ?><script>if(!window.pruefappSevdeskAddressChoiceBound){window.pruefappSevdeskAddressChoiceBound=true;document.addEventListener('change',function(event){const select=event.target.closest('[data-sevdesk-address-choice]');const person=event.target.closest('[data-sevdesk-person-choice]');if(!select&&!person)return;const source=select||person;const option=source.options[source.selectedIndex];const form=source.closest('form');if(!option||!form)return;const set=(name,value)=>{const field=form.querySelector('[name="'+name+'"]');if(field)field.value=value||'';};if(select){set('sevdesk_contact_address_id',option.value);set('invoice_recipient_name',option.dataset.name);set('invoice_contact_name',option.dataset.name2);set('invoice_address_street',option.dataset.street);set('invoice_address_zip',option.dataset.zip);set('invoice_address_city',option.dataset.city);set('invoice_address_country',option.dataset.country);}else{set('sevdesk_contact_person_id',option.value);set('invoice_contact_name',option.dataset.name);}});}</script><?php endif; ?>
 <?php };
 
-$section = static function (string $title, string $type, array $items) use ($form, $canManage, $filterAttributes, $summaryLabel, $hierarchyBadges, $rooms, $cascadeCounts): void {
+if ($detailType !== '') {
+    $type = $detailType;
+    $item = $detailItem;
+    if ($item === null) {
+        echo '<div>';
+        $form($type);
+        echo '</div>';
+    } else {
+        require __DIR__ . '/structure_details.php';
+    }
+    return;
+}
+
+$loadDetails = static function (string $type, int $id = 0): void {
+    $url = htmlspecialchars(url_for('struktur/details/' . $type . '/' . $id), ENT_QUOTES);
+    ?>
+    <div data-structure-details hx-get="<?= $url ?>" hx-trigger="structure-open queue:none" hx-target="this"
+         hx-swap="outerHTML" hx-push-url="false">
+      <span class="small text-body-secondary htmx-indicator" role="status">Wird geladen …</span>
+      <button type="button" class="btn btn-sm btn-outline-secondary" onclick="htmx.trigger(this.parentElement, 'structure-open')">
+        <i class="fa-solid fa-rotate me-1" aria-hidden="true"></i>Details laden
+      </button>
+    </div>
+    <?php
+};
+
+$section = static function (string $title, string $type, array $items) use ($loadDetails, $canManage, $filterAttributes, $summaryLabel, $hierarchyBadges, $activeSiteIds, $activeCustomerIds): void {
 $icons = ['customer' => 'fa-users', 'site' => 'fa-location-dot', 'building' => 'fa-building', 'floor' => 'fa-layer-group', 'area' => 'fa-vector-square', 'room' => 'fa-door-open'];
 ?>
 <div class="card shadow-sm h-100">
   <div class="card-header d-flex justify-content-between"><h2 class="h5 mb-0"><i class="fa-solid <?= $icons[$type] ?? 'fa-sitemap' ?> text-primary me-2" aria-hidden="true"></i><?= htmlspecialchars($title) ?></h2><span class="badge text-bg-secondary" data-structure-count="<?= $type ?>"><?= count($items) ?></span></div>
   <div class="card-body">
-    <?php if ($canManage): ?><details class="border rounded p-2 mb-3"><summary class="fw-semibold"><i class="fa-solid fa-plus-circle text-primary me-2" aria-hidden="true"></i>Neu anlegen</summary><div class="pt-3"><?php $form($type); ?></div></details><?php endif; ?>
+    <?php if ($canManage): ?><details class="border rounded p-2 mb-3"><summary class="fw-semibold"><i class="fa-solid fa-plus-circle text-primary me-2" aria-hidden="true"></i>Neu anlegen</summary><div class="pt-3"><?php $loadDetails($type); ?></div></details><?php endif; ?>
     <div class="vstack gap-2">
       <?php foreach ($items as $item): ?>
-            <?php $cascade = $cascadeCounts($type, $item); $cascadeSummary = sprintf('%d Standort(e), %d Gebäude, %d Etage(n), %d Bereich(e), %d Raum/Räume, %d Gerät(e), %d Prüfung(en)', $cascade['sites'], $cascade['buildings'], $cascade['floors'], $cascade['areas'], $cascade['rooms'], $cascade['devices'], $cascade['inspections']); ?>
             <details class="border rounded p-2 structure-filter-item" <?= $filterAttributes($type, $item) ?>>
           <summary>
-            <?php if ($canManage): ?><input class="form-check-input me-2 structure-check" type="checkbox" form="structure-bulk-form" name="structure_ids[]" value="<?= (int) $item->id ?>" data-structure-type="<?= htmlspecialchars($type, ENT_QUOTES) ?>" onclick="event.stopPropagation()" aria-label="<?= htmlspecialchars($summaryLabel($type, $item), ENT_QUOTES) ?> auswählen"><?php endif; ?><i class="fa-solid <?= $icons[$type] ?? 'fa-sitemap' ?> text-body-secondary me-2" aria-hidden="true"></i><?= $hierarchyBadges($type, $item) ?><strong><?= htmlspecialchars($summaryLabel($type, $item)) ?></strong><?php if (!in_array($type, ['customer', 'site', 'building', 'room'], true) && !empty($item->code)): ?> <span class="badge text-bg-secondary"><?= htmlspecialchars((string) $item->code) ?></span><?php endif; ?>
+            <?php if ($canManage): ?><input class="form-check-input me-2 structure-check" type="checkbox" form="structure-bulk-form" name="structure_ids[]" value="<?= (int) $item->id ?>" data-structure-type="<?= htmlspecialchars($type, ENT_QUOTES) ?>" onclick="event.stopPropagation()" aria-label="<?= htmlspecialchars($summaryLabel($type, $item), ENT_QUOTES) ?> auswählen"><?php endif; ?><i class="fa-solid <?= $icons[$type] ?? 'fa-sitemap' ?> text-body-secondary me-2" aria-hidden="true"></i><?= $hierarchyBadges($type, $item) ?><strong><?= htmlspecialchars($summaryLabel($type, $item)) ?></strong><?php if (($type === 'customer' && !isset($activeCustomerIds[(int) $item->id])) || ($type === 'site' && !isset($activeSiteIds[(int) $item->id]))): ?> <span class="badge text-bg-secondary">Ohne Prüfungen</span><?php endif; ?><?php if (!in_array($type, ['customer', 'site', 'building', 'room'], true) && !empty($item->code)): ?> <span class="badge text-bg-secondary"><?= htmlspecialchars((string) $item->code) ?></span><?php endif; ?>
             <?php if (trim((string) $item->description) !== ''): ?><span class="d-block small text-body-secondary mt-1"><?= htmlspecialchars((string) $item->description) ?></span><?php endif; ?>
           </summary>
-          <div class="pt-3"><?php if ($type === 'customer'): ?><a class="btn btn-sm btn-outline-primary mb-3" href="<?= htmlspecialchars(url_for('kunden/' . (int) $item->id . '/infos'), ENT_QUOTES) ?>"><i class="fa-solid fa-circle-info me-1" aria-hidden="true"></i>Kundeninfos öffnen</a><?php endif; ?><?php if ($canManage): $form($type, $item); else: ?><p class="mb-0"><?= nl2br(htmlspecialchars((string) $item->comment)) ?></p><?php endif; ?><?= StructureMediaController::panel($type, (int) $item->id) ?>
-            <?php if ($canManage): ?><div class="d-flex justify-content-end gap-2 mt-2"><?php $deletePath = $type === 'room' ? 'struktur/raeume/' . (int) $item->id . '/loeschen' : 'struktur/' . $type . '/' . (int) $item->id . '/loeschen'; ?><form method="post" action="<?= htmlspecialchars(url_for($deletePath), ENT_QUOTES) ?>" onsubmit="return confirm('Diesen leeren Eintrag wirklich löschen?');"><button class="btn btn-sm btn-outline-danger" type="submit">Löschen</button></form><form method="post" action="<?= htmlspecialchars(url_for($deletePath), ENT_QUOTES) ?>" onsubmit="return confirm('<?= htmlspecialchars('Auch alle Untereinträge löschen? Betroffen: ' . $cascadeSummary . '. Dieser Vorgang kann nicht rückgängig gemacht werden.', ENT_QUOTES) ?>');"><input type="hidden" name="cascade" value="1"><button class="btn btn-sm btn-danger" type="submit">Mit Unterstruktur löschen</button></form></div><?php endif; ?>
-          </div>
+          <?php $loadDetails($type, (int) $item->id); ?>
         </details>
       <?php endforeach; ?>
     </div>
@@ -332,12 +306,47 @@ $icons = ['customer' => 'fa-users', 'site' => 'fa-location-dot', 'building' => '
 <?php }; ?>
 
 <div id="structure-page" hx-boost="true" hx-target="#structure-page" hx-swap="outerHTML" hx-push-url="true">
+<script>
+document.getElementById('structure-page').addEventListener('toggle', event => {
+  if (event.target.tagName !== 'DETAILS' || !event.target.open || !window.htmx) return;
+  const loader = event.target.querySelector(':scope > [data-structure-details], :scope > div > [data-structure-details]');
+  if (loader) htmx.trigger(loader, 'structure-open');
+}, true);
+</script>
+
 <?= render_template('inspection_companion_inbox.php', ['items' => InspectionCompanionInboxService::itemsForOwner((int) current_user()->id)]) ?>
 <div class="d-flex justify-content-between align-items-center mb-4">
   <p class="text-body-secondary mb-0">Hierarchie, Kürzel, Kommentare und frei ergänzbare JSON-Metadaten.</p>
   <a class="btn btn-outline-primary" href="<?= htmlspecialchars(url_for('geraete'), ENT_QUOTES) ?>">Geräte separat verwalten</a>
 </div>
 <?php if ($canManage): ?><form id="structure-bulk-form" data-action-nav="Strukturaktionen" data-action-icon="fa-sitemap" method="post" action="<?= htmlspecialchars(url_for('struktur/massenaktion'), ENT_QUOTES) ?>" class="card card-body shadow-sm mb-4"><div class="d-flex flex-wrap align-items-center gap-2"><strong>Auswahl &amp; Massenaktionen</strong><input type="hidden" name="type" value="" data-structure-bulk-type><label class="small"><input type="checkbox" name="cascade" value="1"> mit Unterstruktur löschen</label><button class="btn btn-sm btn-outline-danger" name="action" value="delete">Ausgewählte löschen</button><span class="small text-body-secondary">Es können nur Einträge desselben Typs gemeinsam gelöscht werden.</span></div></form><?php endif; ?>
+
+<div class="card shadow-sm mb-4">
+  <div class="card-body">
+    <form method="get" action="<?= htmlspecialchars(url_for('struktur'), ENT_QUOTES) ?>" class="row g-2 align-items-end"
+          hx-get="<?= htmlspecialchars(url_for('struktur'), ENT_QUOTES) ?>" hx-target="#structure-page"
+          hx-swap="outerHTML" hx-push-url="true">
+      <div class="col-sm">
+        <label class="form-label" for="structureDirectorySearch">Kunden und Standorte suchen</label>
+        <input class="form-control" type="search" name="struktur_suche" id="structureDirectorySearch"
+               value="<?= htmlspecialchars($directorySearch, ENT_QUOTES) ?>" maxlength="120"
+               placeholder="Name oder Kürzel, auch ohne Prüfungen">
+      </div>
+      <div class="col-sm-auto">
+        <button class="btn btn-primary"><i class="fa-solid fa-magnifying-glass me-1" aria-hidden="true"></i>Suchen</button>
+        <?php if ($directorySearch !== ''): ?><a class="btn btn-outline-secondary" href="<?= htmlspecialchars(url_for('struktur'), ENT_QUOTES) ?>">Mit Prüfungen</a><?php endif; ?>
+      </div>
+    </form>
+    <?php if ($directorySearch !== '' && $customers === [] && $sites === []): ?>
+      <p class="text-body-secondary mb-0 mt-3">Keine passenden Kunden oder Standorte gefunden.</p>
+    <?php endif; ?>
+    <?php if ($directorySearch === '' && $canManage): ?>
+      <form method="post" action="<?= htmlspecialchars(url_for('struktur/kundenverzeichnis-abgleichen'), ENT_QUOTES) ?>" class="mt-3" hx-boost="false">
+        <button class="btn btn-sm btn-outline-secondary"><i class="fa-solid fa-arrows-rotate me-1" aria-hidden="true"></i>Kundenverzeichnis abgleichen</button>
+      </form>
+    <?php endif; ?>
+  </div>
+</div>
 
 <div class="card shadow-sm mb-4">
   <div class="card-body">
@@ -393,7 +402,7 @@ $icons = ['customer' => 'fa-users', 'site' => 'fa-location-dot', 'building' => '
 <div class="card shadow-sm mb-4">
   <div class="card-header d-flex justify-content-between"><h2 class="h5 mb-0"><i class="fa-solid fa-layer-group text-primary me-2" aria-hidden="true"></i>Etagen nach Gebäude</h2><span class="badge text-bg-secondary" data-structure-count="floor"><?= count($floors) ?></span></div>
   <div class="card-body">
-    <?php if ($canManage): ?><details class="border rounded p-2 mb-4"><summary class="fw-semibold"><i class="fa-solid fa-plus-circle text-primary me-2" aria-hidden="true"></i>Neue Etage anlegen</summary><div class="pt-3"><?php $form('floor'); ?></div></details><?php endif; ?>
+    <?php if ($canManage): ?><details class="border rounded p-2 mb-4"><summary class="fw-semibold"><i class="fa-solid fa-plus-circle text-primary me-2" aria-hidden="true"></i>Neue Etage anlegen</summary><div class="pt-3"><?php $loadDetails('floor'); ?></div></details><?php endif; ?>
     <?php foreach ($buildings as $building): ?>
       <section class="mb-4 structure-filter-group" <?= $filterAttributes('building', $building) ?>>
         <div class="border-bottom pb-2 mb-2">
@@ -401,10 +410,10 @@ $icons = ['customer' => 'fa-users', 'site' => 'fa-location-dot', 'building' => '
           <?php if (trim((string) $building->description) !== ''): ?><p class="small text-body-secondary mb-0"><?= htmlspecialchars((string) $building->description) ?></p><?php endif; ?>
         </div>
         <div class="row g-3">
-        <?php foreach ($floors as $floor): if ((int) $floor->building_id !== (int) $building->id) continue; ?>
+        <?php foreach ($floorsByBuilding[(int) $building->id] ?? [] as $floor): ?>
           <?php $floorLabel = $floorDisplayLabel($floor, $building); ?>
-          <?php $cascade = $cascadeCounts('floor', $floor); $cascadeSummary = sprintf('%d Bereich(e), %d Raum/Räume, %d Gerät(e), %d Prüfung(en)', $cascade['areas'], $cascade['rooms'], $cascade['devices'], $cascade['inspections']); ?>
-          <div class="col-md-6 col-xl-4 structure-filter-item" <?= $filterAttributes('floor', $floor) ?>><details class="border rounded p-2"><summary><?php if ($canManage): ?><input class="form-check-input me-2 structure-check" type="checkbox" form="structure-bulk-form" name="structure_ids[]" value="<?= (int) $floor->id ?>" data-structure-type="floor" onclick="event.stopPropagation()" aria-label="Etage auswählen"><?php endif; ?><?= $hierarchyBadges('floor', $floor) ?><strong><?= htmlspecialchars($floorLabel) ?></strong><?php if (trim((string) $floor->description) !== ''): ?><span class="d-block small text-body-secondary mt-1"><?= htmlspecialchars((string) $floor->description) ?></span><?php endif; ?></summary><div class="pt-3"><?php if ($canManage) $form('floor', $floor); ?><?= StructureMediaController::panel('floor', (int) $floor->id) ?><?php if ($canManage): ?><div class="d-flex justify-content-end gap-2 mt-2"><form method="post" action="<?= htmlspecialchars(url_for('struktur/etagen/' . (int) $floor->id . '/loeschen'), ENT_QUOTES) ?>" onsubmit="return confirm('<?= htmlspecialchars('Etage wirklich löschen? Betroffen: ' . $cascadeSummary . '. Dieser Vorgang kann nicht rückgängig gemacht werden.', ENT_QUOTES) ?>');"><input type="hidden" name="cascade" value="1"><button class="btn btn-sm btn-danger" type="submit">Etage mit Unterstruktur löschen</button></form></div><?php endif; ?></div></details></div>
+
+          <div class="col-md-6 col-xl-4 structure-filter-item" <?= $filterAttributes('floor', $floor) ?>><details class="border rounded p-2"><summary><?php if ($canManage): ?><input class="form-check-input me-2 structure-check" type="checkbox" form="structure-bulk-form" name="structure_ids[]" value="<?= (int) $floor->id ?>" data-structure-type="floor" onclick="event.stopPropagation()" aria-label="Etage auswählen"><?php endif; ?><?= $hierarchyBadges('floor', $floor) ?><strong><?= htmlspecialchars($floorLabel) ?></strong><?php if (trim((string) $floor->description) !== ''): ?><span class="d-block small text-body-secondary mt-1"><?= htmlspecialchars((string) $floor->description) ?></span><?php endif; ?></summary><?php $loadDetails('floor', (int) $floor->id); ?></details></div>
         <?php endforeach; ?>
         </div>
       </section>
@@ -418,14 +427,14 @@ $icons = ['customer' => 'fa-users', 'site' => 'fa-location-dot', 'building' => '
     <div class="card shadow-sm">
       <div class="card-header d-flex justify-content-between"><h2 class="h5 mb-0"><i class="fa-solid fa-door-open text-primary me-2" aria-hidden="true"></i>Räume nach Etage</h2><span class="badge text-bg-secondary" data-structure-count="room"><?= count($rooms) ?></span></div>
       <div class="card-body">
-        <?php if ($canManage): ?><details class="border rounded p-2 mb-4"><summary class="fw-semibold"><i class="fa-solid fa-plus-circle text-primary me-2" aria-hidden="true"></i>Neuen Raum anlegen</summary><div class="pt-3"><?php $form('room'); ?></div></details><?php endif; ?>
+        <?php if ($canManage): ?><details class="border rounded p-2 mb-4"><summary class="fw-semibold"><i class="fa-solid fa-plus-circle text-primary me-2" aria-hidden="true"></i>Neuen Raum anlegen</summary><div class="pt-3"><?php $loadDetails('room'); ?></div></details><?php endif; ?>
         <?php foreach ($floors as $floor): ?>
           <?php $building = $buildingsById[(int) $floor->building_id] ?? null; ?>
           <section class="structure-filter-group" <?= $filterAttributes('floor', $floor) ?>>
           <div class="mt-4 border-bottom pb-2"><h3 class="h6 mb-1"><?= $hierarchyBadges('floor', $floor) ?><span><?= htmlspecialchars($floorDisplayLabel($floor, $building)) ?></span></h3><?php if (trim((string) $floor->description) !== ''): ?><p class="small text-body-secondary mb-0"><?= htmlspecialchars((string) $floor->description) ?></p><?php endif; ?></div>
           <div class="vstack gap-2">
-          <?php foreach ($rooms as $room): if ((int) $room->floor_id !== (int) $floor->id) continue; $area = $areasById[(int) $room->area_id] ?? null; $roomDeviceCount = (int) \RedBeanPHP\R::count('device', 'room_id = ?', [(int) $room->id]); $roomInspectionCount = (int) \RedBeanPHP\R::getCell('SELECT COUNT(*) FROM inspection i JOIN device d ON d.id = i.device_id WHERE d.room_id = ?', [(int) $room->id]); ?>
-            <details class="border rounded p-2 structure-filter-item" <?= $filterAttributes('room', $room) ?>><summary><?php if ($canManage): ?><input class="form-check-input me-2 structure-check" type="checkbox" form="structure-bulk-form" name="structure_ids[]" value="<?= (int) $room->id ?>" data-structure-type="room" onclick="event.stopPropagation()" aria-label="Raum auswählen"><?php endif; ?><strong><?= htmlspecialchars(StructureController::roomIdentifier($room, $floor, $area)) ?></strong> · <?= htmlspecialchars((string) $room->name) ?><?php if (trim((string) $room->description) !== ''): ?><span class="d-block small text-body-secondary mt-1"><?= htmlspecialchars((string) $room->description) ?></span><?php endif; ?></summary><div class="pt-3"><?php if ($canManage) $form('room', $room); ?><?= StructureMediaController::panel('room', (int) $room->id) ?><?php if ($canManage): ?><div class="d-flex justify-content-end gap-2 mt-2"><form method="post" action="<?= htmlspecialchars(url_for('struktur/raeume/' . (int) $room->id . '/loeschen'), ENT_QUOTES) ?>" onsubmit="return confirm('<?= htmlspecialchars('Raum ' . StructureController::roomIdentifier($room, $floor, $area) . ' sowie ' . $roomDeviceCount . ' Gerät(e) und ' . $roomInspectionCount . ' Prüfung(en) löschen?', ENT_QUOTES) ?>');"><button class="btn btn-sm btn-outline-danger">Raum löschen</button></form></div><?php endif; ?><?php if ($canManage && $roomDeviceCount > 0): ?><form method="post" action="<?= htmlspecialchars(url_for('struktur/raeume/' . (int) $room->id . '/geraete-verschieben'), ENT_QUOTES) ?>" class="border rounded p-2 mt-3" onsubmit="return confirm('Alle Geräte aus diesem Raum in den ausgewählten Zielraum verschieben?');"><label class="form-label">Geräte verschieben</label><select class="form-select form-select-sm mb-2" name="target_room_id" required data-search-select data-placeholder="Zielraum suchen"><option value="">Zielraum wählen</option><?php foreach ($rooms as $targetRoom): if ((int) $targetRoom->id === (int) $room->id) continue; $targetFloor = $floorsById[(int) $targetRoom->floor_id] ?? null; $targetBuilding = $targetFloor ? ($buildingsById[(int) $targetFloor->building_id] ?? null) : null; $targetArea = $areasById[(int) ($targetRoom->area_id ?? 0)] ?? null; $targetIdentifier = $targetFloor && $targetBuilding ? StructureController::roomIdentifier($targetRoom, $targetFloor, $targetArea) : (string) $targetRoom->name; $targetLabel = $targetIdentifier === (string) $targetRoom->name ? $targetIdentifier : $targetIdentifier . ' · ' . (string) $targetRoom->name; ?><option value="<?= (int) $targetRoom->id ?>"><?= htmlspecialchars($targetLabel) ?></option><?php endforeach; ?></select><button class="btn btn-sm btn-outline-primary">Alle Geräte verschieben</button></form><?php endif; ?></div></details>
+          <?php foreach ($roomsByFloor[(int) $floor->id] ?? [] as $room): $area = $areasById[(int) $room->area_id] ?? null; ?>
+            <details class="border rounded p-2 structure-filter-item" <?= $filterAttributes('room', $room) ?>><summary><?php if ($canManage): ?><input class="form-check-input me-2 structure-check" type="checkbox" form="structure-bulk-form" name="structure_ids[]" value="<?= (int) $room->id ?>" data-structure-type="room" onclick="event.stopPropagation()" aria-label="Raum auswählen"><?php endif; ?><strong><?= htmlspecialchars(StructureController::roomIdentifier($room, $floor, $area, $building, $roomContext)) ?></strong> · <?= htmlspecialchars((string) $room->name) ?><?php if (trim((string) $room->description) !== ''): ?><span class="d-block small text-body-secondary mt-1"><?= htmlspecialchars((string) $room->description) ?></span><?php endif; ?></summary><?php $loadDetails('room', (int) $room->id); ?></details>
           <?php endforeach; ?>
           </div>
           </section>

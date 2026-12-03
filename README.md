@@ -6,6 +6,8 @@ Dieses Projekt stellt eine Verwaltungsoberfläche für die Dokumentation von Pr�
 
 ## Features
 
+- Die Strukturübersicht zeigt Kunden und Standorte mit Prüfungen. Die Kundensuche findet auch Einträge ohne Prüfungen. Bearbeitungsformulare und Fotos werden beim Öffnen geladen.
+
 - Profil- und importierte Berichtsunterschriften werden mit transparentem hellem Papierhintergrund dargestellt; Originaldateien bleiben erhalten.
 
 - Rechnungsbezogene Sammel-PDFs werden aus Abrechnung mit gültiger Sitzung gestartet und enthalten ausschließlich die aktiven, abgeschlossenen Prüfungen der betreffenden Rechnung.

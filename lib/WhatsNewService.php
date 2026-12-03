@@ -11,6 +11,15 @@ final class WhatsNewService
     public static function entries(): array
     {
         return array_merge([[
+            'id' => '2026-12-03-structure-directory',
+            'date' => '03.12.2026',
+            'title' => 'Schnellere Strukturübersicht',
+            'items' => [
+                'Die Strukturübersicht zeigt Kunden und Standorte mit Prüfungen. Die Suche findet auch Einträge ohne Prüfungen.',
+                'Bearbeitungsformulare, Fotos und SevDesk-Kontakte laden beim Öffnen nach. Der Verzeichnisabgleich hat einen eigenen Knopf.',
+            ],
+            'base_revision' => '5ce402a',
+        ], [
             'id' => '2026-11-18-tenant-menu',
             'pruefapp_revision' => 'a4dcec6',
             'date' => '18.11.2026',

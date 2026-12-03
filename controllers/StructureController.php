@@ -22,19 +22,20 @@ class StructureController
     public static function index(array $params, bool $isHx): array
     {
         if (!current_user()) return [303, ['Location' => url_for('login.php')], ''];
-        try {
-            CustomerDirectorySyncService::synchronizeAll();
-        } catch (Throwable $exception) {
-            error_log('[pruefapp] Zentrales Kundenverzeichnis konnte nicht synchronisiert werden: ' . get_class($exception));
-            $_SESSION['fehlermeldung'] = 'Das gemeinsame CENEOS-Kundenverzeichnis ist gerade nicht erreichbar. Angezeigte lokale Daten können veraltet sein.';
-        }
 
+        $canManage = current_user_has_role('admin');
+        $detailType = (string) ($params['type'] ?? '');
+        $detailId = (int) ($params['id'] ?? 0);
+        $isDetail = $detailType !== '';
+        if ($isDetail && (!isset(self::DEFINITIONS[$detailType]) || (!$canManage && $detailId === 0))) {
+            return forbidden_response();
+        }
         $data = [];
         foreach (array_keys(self::DEFINITIONS) as $table) {
             $order = $table === 'floor' ? ' ORDER BY building_id, sort_order, name ' : ' ORDER BY name ';
             $data[$table . 's'] = array_values(R::findAll($table, $order));
         }
-        if (!current_user_has_role('admin')) {
+        if (!$canManage) {
             $allowed = array_fill_keys(current_user_customer_ids(), true);
             $data['customers'] = array_values(array_filter($data['customers'], static fn($row): bool => isset($allowed[(int) $row->id])));
             $data['sites'] = array_values(array_filter($data['sites'], static fn($row): bool => isset($allowed[(int) $row->customer_id])));
@@ -62,17 +63,154 @@ class StructureController
         usort($data['floors'], static function ($a, $b) use ($buildingOrder): int {
             return [$buildingOrder[(int) $a->building_id] ?? PHP_INT_MAX, (int) ($a->sort_order ?? 0), mb_strtolower((string) $a->name)] <=> [$buildingOrder[(int) $b->building_id] ?? PHP_INT_MAX, (int) ($b->sort_order ?? 0), mb_strtolower((string) $b->name)];
         });
-        $data['canManage'] = current_user_has_role('admin');
-        $data['tenants'] = (new TenantRepository())->all();
+        $data['canManage'] = $canManage;
+        $data['tenants'] = [];
         $data['sevdeskContactsByTenant'] = [];
-        foreach ($data['tenants'] as $tenant) $data['sevdeskContactsByTenant'][(int) $tenant->id] = self::sevdeskContacts($tenant);
+        $data['detailType'] = $detailType;
+        $data['detailItem'] = null;
+        $data['directorySearch'] = '';
+        if ($isDetail) {
+            foreach ($data[$detailType . 's'] as $item) {
+                if ((int) $item->id === $detailId) {
+                    $data['detailItem'] = $item;
+                    break;
+                }
+            }
+            if ($detailId > 0 && $data['detailItem'] === null) {
+                return [404, [], 'Struktureintrag nicht gefunden.'];
+            }
+            $data['cascade'] = $canManage && $detailId > 0
+                ? self::cascadeCounts($detailType, $detailId)
+                : array_fill_keys(['sites', 'buildings', 'floors', 'areas', 'rooms', 'devices', 'inspections'], 0);
+            if ($canManage && $detailType === 'customer') {
+                $data['tenants'] = (new TenantRepository())->all();
+                foreach ($data['tenants'] as $tenant) {
+                    $data['sevdeskContactsByTenant'][(int) $tenant->id] = self::sevdeskContacts($tenant);
+                }
+            }
+        } else {
+            $search = $_GET['struktur_suche'] ?? '';
+            $data['directorySearch'] = is_string($search) ? mb_substr(trim($search), 0, 120) : '';
+            $data = self::filterDirectory($data, $data['directorySearch']);
+        }
 
         $content = render_template('structure_index.php', $data);
-        if ($isHx) return [200, ['Content-Type' => 'text/html; charset=utf-8'], $content];
+        if ($isHx || $isDetail) return [200, ['Content-Type' => 'text/html; charset=utf-8'], $content];
         return [200, [], render_template('layout.php', [
             'title' => 'Struktur',
             'content' => $content,
         ])];
+    }
+
+    public static function synchronizeDirectory(array $params, bool $isHx): array
+    {
+        if (!current_user_has_role('admin')) {
+            return forbidden_response();
+        }
+
+        try {
+            CustomerDirectorySyncService::synchronizeAll();
+            $_SESSION['meldung'] = 'Das CENEOS-Kundenverzeichnis wurde abgeglichen.';
+        } catch (Throwable $exception) {
+            error_log('[pruefapp] Kundenverzeichnis: ' . get_class($exception));
+            $_SESSION['fehlermeldung'] = 'Das CENEOS-Kundenverzeichnis konnte nicht abgeglichen werden.';
+        }
+
+        return [303, ['Location' => url_for('struktur')], ''];
+    }
+
+    private static function cascadeCounts(string $type, int $id): array
+    {
+        $descendants = self::descendants($type, $id);
+        $rooms = $type === 'room' ? [$id] : array_values(array_unique($descendants['room'] ?? []));
+        $counts = ['rooms' => count($rooms), 'devices' => 0, 'inspections' => 0];
+        foreach (['site', 'building', 'floor', 'area'] as $childType) {
+            $counts[$childType . 's'] = count(array_unique($descendants[$childType] ?? []));
+        }
+
+        foreach (array_chunk($rooms, 500) as $chunk) {
+            $marks = implode(',', array_fill(0, count($chunk), '?'));
+            $counts['devices'] += (int) R::getCell("SELECT COUNT(*) FROM device WHERE room_id IN ($marks)", $chunk);
+            $counts['inspections'] += (int) R::getCell(
+                "SELECT COUNT(*) FROM inspection i JOIN device d ON d.id = i.device_id WHERE d.room_id IN ($marks)",
+                $chunk
+            );
+        }
+        return $counts;
+    }
+
+    private static function filterDirectory(array $data, string $search): array
+    {
+        $activeSites = array_fill_keys(R::getCol(
+            'SELECT DISTINCT b.site_id FROM inspection i JOIN device d ON d.id = i.device_id '
+            . 'JOIN room r ON r.id = d.room_id LEFT JOIN area a ON a.id = r.area_id '
+            . 'JOIN floor f ON f.id = COALESCE(NULLIF(r.floor_id, 0), a.floor_id) '
+            . 'JOIN building b ON b.id = f.building_id WHERE i.archived_at IS NULL OR i.archived_at = ?',
+            ['']
+        ), true);
+        $term = mb_strtolower($search);
+        $matches = static fn($item): bool => $term !== '' && mb_stripos(implode(' ', [
+            (string) $item->name, (string) $item->code, (string) $item->description, (string) $item->comment,
+        ]), $term) !== false;
+
+        $customers = [];
+        foreach ($data['customers'] as $customer) {
+            $customers[(int) $customer->id] = $customer;
+        }
+        $visibleCustomers = [];
+        foreach ($customers as $id => $customer) {
+            if ($matches($customer)) {
+                $visibleCustomers[$id] = true;
+            }
+        }
+        $visibleSites = [];
+        foreach ($data['sites'] as $site) {
+            $customerId = (int) $site->customer_id;
+            if ($term === '' ? isset($activeSites[(int) $site->id])
+                : ($matches($site) || isset($visibleCustomers[$customerId]))) {
+                $visibleSites[(int) $site->id] = true;
+            }
+        }
+        $activeCustomers = [];
+        foreach ($data['sites'] as $site) {
+            if (!isset($visibleSites[(int) $site->id]) && !isset($activeSites[(int) $site->id])) {
+                continue;
+            }
+            $id = (int) $site->customer_id;
+            $seen = [];
+            while (isset($customers[$id]) && !isset($seen[$id])) {
+                if (isset($visibleSites[(int) $site->id])) {
+                    $visibleCustomers[$id] = true;
+                }
+                if (isset($activeSites[(int) $site->id])) {
+                    $activeCustomers[$id] = true;
+                }
+                $seen[$id] = true;
+                $id = (int) $customers[$id]->parent_customer_id;
+            }
+        }
+
+        $data['activeSiteIds'] = $activeSites;
+        $data['activeCustomerIds'] = $activeCustomers;
+        $data['customers'] = array_values(array_intersect_key($customers, $visibleCustomers));
+        $data['sites'] = array_values(array_filter(
+            $data['sites'],
+            static fn($site): bool => isset($visibleSites[(int) $site->id])
+        ));
+        foreach (['buildings' => ['sites', 'site_id'], 'floors' => ['buildings', 'building_id'],
+            'areas' => ['floors', 'floor_id'], 'rooms' => ['floors', 'floor_id']] as $key => [$parents, $field]) {
+            $parentIds = array_fill_keys(array_map(static fn($row): int => (int) $row->id, $data[$parents]), true);
+            $areaIds = $key === 'rooms'
+                ? array_fill_keys(array_map(static fn($row): int => (int) $row->id, $data['areas']), true)
+                : [];
+            $data[$key] = array_values(array_filter(
+                $data[$key],
+                static fn($row): bool => isset($parentIds[(int) $row->$field])
+                    || ($key === 'rooms' && isset($areaIds[(int) $row->area_id]))
+            ));
+        }
+
+        return $data;
     }
 
     public static function saveCustomer(array $params, bool $isHx): array { return self::save('customer'); }
@@ -309,7 +447,10 @@ class StructureController
         }
         audit_log('struktur_' . $type . '_gespeichert', ['id' => (int) $entity->id, 'name' => $name]);
         $_SESSION['meldung'] = $definition['label'] . ' gespeichert.';
-        return [303, ['Location' => url_for('struktur')], ''];
+        $path = in_array($type, ['customer', 'site'], true)
+            ? 'struktur?struktur_suche=' . rawurlencode($name)
+            : 'struktur';
+        return [303, ['Location' => url_for($path)], ''];
     }
 
     private static function sevdeskContacts($tenant): array
@@ -334,12 +475,12 @@ class StructureController
         return (string) ($building->code ?? '') . (string) ($floor->code ?? '');
     }
 
-    public static function roomIdentifier(OODBBean $room, OODBBean $floor, ?OODBBean $area = null): string
+    public static function roomIdentifier(OODBBean $room, OODBBean $floor, ?OODBBean $area = null, ?OODBBean $building = null, ?array $context = null): string
     {
         $number = (string) ($room->number ?: $room->name);
         if (str_contains($number, '-')) return $number;
         if ($number !== '' && preg_match('/^[^\d]+$/u', $number) && !preg_match('/^[A-Z]{1,3}$/', $number)) return $number;
-        $building = R::load('building', (int) $floor->building_id);
+        $building ??= R::load('building', (int) $floor->building_id);
         $buildingCode = (string) ($building->code ?? '');
         $floorCode = trim((string) ($floor->code ?? ''));
         if ($floorCode === '') {
@@ -348,8 +489,10 @@ class StructureController
                 $floorCode = trim(substr($floorName, strlen($buildingCode)));
             }
         }
-        $site = R::load('site', (int) $building->site_id);
-        $customer = R::load('customer', (int) $site->customer_id);
+        $siteId = (int) $building->site_id;
+        $site = $context === null ? R::load('site', $siteId) : ($context['sites'][$siteId] ?? null);
+        $customerId = (int) ($site->customer_id ?? 0);
+        $customer = $context === null ? R::load('customer', $customerId) : ($context['customers'][$customerId] ?? null);
         $pattern = trim((string) ($floor->room_code_pattern ?? ''));
         if ($pattern === '' || $pattern === 'auto') {
             $pattern = 'auto';
@@ -362,7 +505,9 @@ class StructureController
                     break;
                 }
                 $parentId = (int) ($customer->parent_customer_id ?? 0);
-                $customer = $parentId > 0 ? R::load('customer', $parentId) : null;
+                $customer = $parentId <= 0 ? null : ($context === null
+                    ? R::load('customer', $parentId)
+                    : ($context['customers'][$parentId] ?? null));
                 if ($customer === null || !$customer->id) break;
             }
         }
