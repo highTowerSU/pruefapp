@@ -12,6 +12,7 @@ final class WhatsNewService
     {
         return array_merge([[
             'id' => '2026-12-03-short-daily-room',
+            'pruefapp_revision' => 'db02322',
             'date' => '03.12.2026',
             'title' => 'Lesbare Raumnummer im Tagesreport',
             'items' => ['Tages- und Wochenreports zeigen die Raumnummer oder den Raumnamen direkt in der Raumspalte.'],

@@ -3,7 +3,7 @@
 ## 03.12.2026 – Raumnummer im Tages- und Wochenreport
 
 - Die Raumspalte zeigt die Raumnummer oder, falls sie fehlt, den Raumnamen.
-- Revisionen: Prüfapp Raumspalte folgt. CENEOS PHP Base `5ce402a`.
+- Revisionen: Prüfapp `db02322`. CENEOS PHP Base `5ce402a`.
 
 ## 03.12.2026 – Typenschildvorschlag direkt anzeigen
 
