@@ -20,4 +20,10 @@ $checks = [
     [str_contains($ladder, 'Hinweis · Grün') && str_contains($ladder, 'Mangel · Orange') && str_contains($ladder, 'Mangel · Rot'), 'Die Leiterprüfung bildet die geforderte Mängelampel nicht ab.'],
 ];
 foreach ($checks as [$ok, $message]) if (!$ok) throw new RuntimeException($message);
+$standardRequirement = ['code' => 'electrical_basic', 'validity_days' => 700];
+if (InspectionTypeService::defaultQualificationExpiry('2025-08-07', $standardRequirement) !== '2027-08-06'
+    || InspectionTypeService::defaultQualificationExpiry('2024-02-29', $standardRequirement) !== '2026-02-28'
+    || InspectionTypeService::qualificationExpiry(['issued_at' => '2025-08-07', 'expires_at' => '2026-08-01'], $standardRequirement, '2025-12-01')['expires_at'] !== '2026-08-01') {
+    throw new RuntimeException('Die Standardfrist muss kalendarisch berechnet werden und ausdrücklich gesetzte Fristen erhalten.');
+}
 echo "PASS: Prüftypen, Befähigungen und Mängelworkflow\n";

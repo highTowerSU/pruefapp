@@ -11,6 +11,12 @@ final class WhatsNewService
     public static function entries(): array
     {
         return array_merge([[
+            'id' => '2026-12-03-profile-calendar-dates',
+            'date' => '03.12.2026',
+            'title' => 'Kalenderfristen und deutsche Datumsangaben im Profil',
+            'items' => ['Die standardmäßige Zweijahresfrist endet am Tag vor dem zweiten Jahrestag. Datumsangaben im Profil erscheinen im deutschen Format.'],
+            'base_revision' => '5ce402a',
+        ], [
             'id' => '2026-12-03-bghw-ladder-course',
             'pruefapp_revision' => 'f5a6090',
             'date' => '03.12.2026',

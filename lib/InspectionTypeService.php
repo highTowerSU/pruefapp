@@ -46,6 +46,23 @@ final class InspectionTypeService
         );
     }
 
+    public static function defaultQualificationExpiry(string $issuedAt, array $requirement): string
+    {
+        $validity = (int) ($requirement['validity_days'] ?? 0);
+        if ($issuedAt === '' || $validity < 1) {
+            return '';
+        }
+        $issued = DateTimeImmutable::createFromFormat('!Y-m-d', $issuedAt);
+        if ($issued === false || $issued->format('Y-m-d') !== $issuedAt) {
+            return '';
+        }
+        // The standard two-year period was previously stored as an approximation of 700 days.
+        if ($validity === 700 && in_array($requirement['code'] ?? '', ['electrical_basic', 'ladder_basic'], true)) {
+            return $issued->modify('+2 years')->modify('-1 day')->format('Y-m-d');
+        }
+        return $issued->modify('+' . $validity . ' days')->format('Y-m-d');
+    }
+
     /**
      * Determine the expiry state of a qualification.  A quarter of the
      * configured validity is retained as a clearly labelled grace period;
@@ -57,8 +74,8 @@ final class InspectionTypeService
     {
         $validity = (int) ($requirement['validity_days'] ?? 0);
         $expiry = trim((string) ($qualification['expires_at'] ?? ''));
-        if ($expiry === '' && $validity > 0 && trim((string) ($qualification['issued_at'] ?? '')) !== '') {
-            $expiry = date('Y-m-d', strtotime((string) $qualification['issued_at'] . ' +' . $validity . ' days'));
+        if ($expiry === '') {
+            $expiry = self::defaultQualificationExpiry(trim((string) ($qualification['issued_at'] ?? '')), $requirement);
         }
         if ($validity < 1 || $expiry === '') return ['expires_at' => $expiry, 'grace_until' => '', 'state' => 'valid', 'grace_days' => 0];
         $graceDays = max(1, (int) ceil($validity * 0.25));

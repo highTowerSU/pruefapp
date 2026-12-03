@@ -127,8 +127,7 @@ final class ProfileController
                 @chmod($target, 0660);
                 $qualificationIds = [];
                 foreach ($selectedRequirements as $requirement) {
-                    $expiresAt = '';
-                    if ((int) ($requirement['validity_days'] ?? 0) > 0) $expiresAt = date('Y-m-d', strtotime($date . ' +' . (int) $requirement['validity_days'] . ' days'));
+                    $expiresAt = InspectionTypeService::defaultQualificationExpiry($date, $requirement);
                     R::exec('INSERT INTO user_qualification (oauthuser_id, requirement_code, issued_at, expires_at, proof_path, proof_name, notes, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)', [
                         (int) $user->id, (string) $requirement['code'], $date, $expiresAt, $target,
                         mb_substr((string) ($upload['name'] ?? 'Unterweisungsnachweis.pdf'), 0, 240),
@@ -182,7 +181,7 @@ final class ProfileController
                     foreach (array_values(array_filter(array_map('intval', (array) ($certificate['qualification_ids'] ?? [])))) as $qualificationId) {
                         $requirement = R::getRow('SELECT r.code, r.validity_days FROM inspection_type_requirement r JOIN user_qualification q ON q.requirement_code = r.code WHERE q.id = ? LIMIT 1', [$qualificationId]);
                         if ($requirement !== [] && in_array((string) $requirement['code'], $selectedCodes, true)) {
-                            $expiresAt = (int) ($requirement['validity_days'] ?? 0) > 0 ? date('Y-m-d', strtotime($date . ' +' . (int) $requirement['validity_days'] . ' days')) : '';
+                            $expiresAt = InspectionTypeService::defaultQualificationExpiry($date, $requirement);
                             R::exec('UPDATE user_qualification SET expires_at = ?, updated_at = ? WHERE id = ? AND oauthuser_id = ?', [$expiresAt, date(DATE_ATOM), $qualificationId, (int) $user->id]);
                         }
                     }
