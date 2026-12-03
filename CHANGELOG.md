@@ -3,7 +3,7 @@
 ## 03.12.2026 – Kabellänge am Gerät
 
 - Die Kabellänge steht im Geräteformular und im Prüfungsformular direkt unter „Wärmegerät“. Neue Elektroprüfungen übernehmen den Gerätewert oder die letzte bekannte Länge aus einer früheren Prüfung.
-- Revisionen: Prüfapp Kabellänge folgt. CENEOS PHP Base `5ce402a`.
+- Revisionen: Prüfapp `1ffd700`. CENEOS PHP Base `5ce402a`.
 
 ## 03.12.2026 – Struktur schneller öffnen und durchsuchen
 
