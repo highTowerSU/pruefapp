@@ -271,6 +271,9 @@ class DeviceController
         }
         $content = render_template('device_index.php', [
                 'devices' => $devices,
+                'recentTypePlate' => !$isHx && current_user_has_role('admin', 'editor')
+                    ? DeviceDraftMediaService::recentTypePlateProposal((int) current_user()->id)
+                    : null,
                 'cableLengths' => $cableLengths,
                 'inspections' => $inspections,
                 'rooms' => $rooms,

@@ -1,5 +1,10 @@
 # Änderungsprotokoll
 
+## 03.12.2026 – Typenschildvorschlag direkt anzeigen
+
+- Das Ergebnis steht bei den Gerätefeldern. Der jüngste erfolgreiche Upload kann nach erneutem Öffnen der Geräteübersicht noch 30 Minuten übernommen werden.
+- Revisionen: Prüfapp Vorschlag folgt. CENEOS PHP Base `5ce402a`.
+
 ## 03.12.2026 – Große Typenschildfotos auswerten
 
 - Große Typenschildfotos werden für den Versand an den KI-Anbieter verkleinert. Das gespeicherte Foto behält seine Originalqualität.

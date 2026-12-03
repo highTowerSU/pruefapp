@@ -11,6 +11,12 @@ final class WhatsNewService
     public static function entries(): array
     {
         return array_merge([[
+            'id' => '2026-12-03-typeplate-proposal-visible',
+            'date' => '03.12.2026',
+            'title' => 'Typenschildvorschlag direkt anzeigen',
+            'items' => ['Der Typenschildvorschlag steht bei den Gerätefeldern und bleibt nach erneutem Öffnen bis zu 30 Minuten abrufbar.'],
+            'base_revision' => '5ce402a',
+        ], [
             'id' => '2026-12-03-typeplate-image-size',
             'pruefapp_revision' => '1c78c86',
             'date' => '03.12.2026',

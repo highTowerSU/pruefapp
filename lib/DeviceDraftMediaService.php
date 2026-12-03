@@ -35,6 +35,28 @@ final class DeviceDraftMediaService
         return ['token' => $token, 'proposal' => $proposal, 'analysis_error' => $analysisError];
     }
 
+    /** @return array{token:string,proposal:array}|null */
+    public static function recentTypePlateProposal(int $userId): ?array
+    {
+        $draft = R::getRow(
+            "SELECT token_hash, path, proposal_json FROM device_draft_media
+             WHERE owner_user_id = ? AND media_type = 'type_plate' AND created_at >= ? AND expires_at > ?
+             ORDER BY id DESC LIMIT 1",
+            [$userId, date(DATE_ATOM, time() - 1800), date(DATE_ATOM)]
+        );
+        if ($draft === [] || !is_file((string) $draft['path'])) {
+            return null;
+        }
+        $token = pathinfo((string) $draft['path'], PATHINFO_FILENAME);
+        $proposal = json_decode((string) $draft['proposal_json'], true);
+        if (!preg_match('/^[a-f0-9]{48}$/D', $token) || !hash_equals((string) $draft['token_hash'], hash('sha256', $token))
+            || !is_array($proposal) || $proposal === []) {
+            return null;
+        }
+
+        return ['token' => $token, 'proposal' => $proposal];
+    }
+
     public static function consume(string $token, int $userId, int $deviceId): ?int
     {
         if (!preg_match('/^[a-f0-9]{48}$/', $token)) return null;
