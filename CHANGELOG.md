@@ -1,5 +1,10 @@
 # Änderungsprotokoll
 
+## 03.12.2026 – Große Typenschildfotos auswerten
+
+- Große Typenschildfotos werden für den Versand an den KI-Anbieter verkleinert. Das gespeicherte Foto behält seine Originalqualität.
+- Revisionen: Prüfapp Typenschild folgt. CENEOS PHP Base `5ce402a`.
+
 ## 03.12.2026 – Companion-Kopplung erreichbar
 
 - Die Companion-Schaltflächen und der direkte Einstieg führen zur Kopplung im Profil. Nach einer Aktualisierung des Eingangs verwenden die Schaltflächen den aktuellen Verbindungsstatus.

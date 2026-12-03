@@ -70,8 +70,7 @@ final class DeviceMediaService
         if ($provider === null || !DeviceVocabularyService::canSuggest()) {
             throw new RuntimeException('Bitte aktiviere zuerst einen KI-Anbieter und ein Modell für die Stammdatenprüfung.');
         }
-        $body = file_get_contents((string) $media['path']);
-        if (!is_string($body) || $body === '') throw new RuntimeException('Das Typenschildfoto konnte nicht gelesen werden.');
+        $image = self::visionImage((string) $media['path'], (string) $media['mime']);
         $model = trim((string) get_app_config('vocabulary_ai_model', ''));
         $header = (string) $provider->auth_mode === 'oauth' ? 'Authorization' : (trim((string) $provider->header_name) ?: 'Authorization');
         $instruction = 'Lies ein Foto eines technischen Typenschilds. Antworte ausschließlich als JSON mit manufacturer, device_model, name, serial_number, inventory_number, inspection_type_codes (Array mit electrical und/oder ladder), cable_length_m, warming_device sowie confidence. Unleserliche Werte müssen leer bleiben. Erfinde nichts. name ist eine kurze deutsche Gerätebezeichnung. Bei inspection_type_codes nur klar erkennbare Prüfarten nennen.';
@@ -82,7 +81,7 @@ final class DeviceMediaService
                 ['role' => 'system', 'content' => $instruction],
                 ['role' => 'user', 'content' => [
                     ['type' => 'text', 'text' => 'Bitte dieses Typenschild auswerten.'],
-                    ['type' => 'image_url', 'image_url' => ['url' => 'data:' . (string) $media['mime'] . ';base64,' . base64_encode($body)]],
+                    ['type' => 'image_url', 'image_url' => ['url' => 'data:' . $image['mime'] . ';base64,' . base64_encode($image['body'])]],
                 ]],
             ],
         ]);
@@ -125,6 +124,77 @@ final class DeviceMediaService
             R::exec('UPDATE device_media_analysis SET status = ?, provider_model = ?, proposal_json = ?, error_message = ?, updated_at = ? WHERE id = ?', ['done', (string) ($response['model'] ?? $model), json_encode($proposal, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), '', $now, (int) $existing['id']]);
         }
         return $proposal;
+    }
+
+    /** @return array{mime:string,body:string} */
+    private static function visionImage(string $path, string $mime): array
+    {
+        // Base64 increases the request body by a third. Keep the JSON below the gateway limit.
+        $maxBytes = 1500000;
+        $body = file_get_contents($path);
+        if (!is_string($body) || $body === '') {
+            throw new RuntimeException('Das Typenschildfoto konnte nicht gelesen werden.');
+        }
+        if (strlen($body) <= $maxBytes) {
+            return ['mime' => $mime, 'body' => $body];
+        }
+
+        $size = @getimagesizefromstring($body);
+        if ($size === false || $size[0] * $size[1] > 40000000 || !function_exists('imagecreatefromstring')) {
+            throw new RuntimeException('Das Typenschildfoto ist für die KI-Auswertung zu groß. Bitte fotografiere das Schild aus der Nähe.');
+        }
+        $source = @imagecreatefromstring($body);
+        if ($source === false) {
+            throw new RuntimeException('Das Typenschildfoto konnte für die KI-Auswertung nicht geöffnet werden.');
+        }
+
+        $orientation = 1;
+        if ($mime === 'image/jpeg' && function_exists('exif_read_data')) {
+            $orientation = (int) (@exif_read_data($path)['Orientation'] ?? 1);
+        }
+
+        $rotation = match ($orientation) {
+            3, 4 => 180,
+            6, 7 => -90,
+            5, 8 => 90,
+            default => 0,
+        };
+        $mirror = in_array($orientation, [2, 4, 5, 7], true);
+
+        try {
+            foreach ([2400, 2000, 1600] as $maxSide) {
+                $scale = min(1, $maxSide / max($size[0], $size[1]));
+                $width = max(1, (int) round($size[0] * $scale));
+                $height = max(1, (int) round($size[1] * $scale));
+                $copy = imagecreatetruecolor($width, $height);
+                if ($copy === false) {
+                    break;
+                }
+                imagefill($copy, 0, 0, 0xffffff);
+                imagecopyresampled($copy, $source, 0, 0, 0, 0, $width, $height, $size[0], $size[1]);
+                if ($mirror) {
+                    imageflip($copy, IMG_FLIP_HORIZONTAL);
+                }
+                if ($rotation !== 0) {
+                    $rotated = imagerotate($copy, $rotation, 0xffffff);
+                    if ($rotated !== false) {
+                        imagedestroy($copy);
+                        $copy = $rotated;
+                    }
+                }
+                ob_start();
+                $encoded = imagejpeg($copy, null, 84);
+                $jpeg = ob_get_clean();
+                imagedestroy($copy);
+                if ($encoded && is_string($jpeg) && $jpeg !== '' && strlen($jpeg) <= $maxBytes) {
+                    return ['mime' => 'image/jpeg', 'body' => $jpeg];
+                }
+            }
+        } finally {
+            imagedestroy($source);
+        }
+
+        throw new RuntimeException('Das Typenschildfoto konnte für die KI-Auswertung nicht ausreichend verkleinert werden.');
     }
 
     public static function recordAnalysisError(int $mediaId, string $error): void
