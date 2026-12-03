@@ -12,6 +12,7 @@ final class WhatsNewService
     {
         return array_merge([[
             'id' => '2026-12-03-global-mobile-device-actions',
+            'pruefapp_revision' => 'ab0df6f',
             'date' => '03.12.2026',
             'title' => 'Neue Prüfung und neues Gerät am Smartphone',
             'items' => ['Auf dem Smartphone öffnet der Schnellzugriff die Prüfsuche oder das Geräteformular von jeder Seite mit PrüfApp-Navigation.'],
