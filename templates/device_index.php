@@ -157,12 +157,13 @@ details.card>summary.card-header{user-select:none;-webkit-user-select:none}.devi
           return null;
         }
       };
-      const refresh = async (field, currentValue = '') => {
+      const refresh = async (field) => {
         const control = selects[field];
         if (!control) return null;
         const version = refreshVersion[field] = (refreshVersion[field] || 0) + 1;
         const values = await loadOptions(field);
         if (values === null || version !== refreshVersion[field]) return null;
+        const currentValue = String(control.getValue() || '');
         control.clearOptions();
         control.addOptions(values.map(value => ({value: String(value), text: String(value)})));
         if (currentValue) {
@@ -179,11 +180,19 @@ details.card>summary.card-header{user-select:none;-webkit-user-select:none}.devi
         const listId = input.getAttribute('list');
         const initialOptions = listId ? [...(document.getElementById(listId)?.options || [])].map(option => ({value: option.value, text: option.value})) : [];
         selects[field] = new window.TomSelect(input, {
-          plugins: ['dropdown_input'], create: value => String(value).trim(), createOnBlur: false,
+          plugins: ['dropdown_input'],
+          create: inputValue => {
+            const value = String(inputValue).trim();
+            return value ? {value, text: value} : false;
+          },
+          createOnBlur: false,
           maxItems: 1, maxOptions: null, openOnFocus: true, selectOnTab: true, closeAfterSelect: true,
           placeholder: `${label} suchen oder mit Enter neu anlegen`,
           options: initialOptions,
-          render: { option: (data, escape) => `<div${data.value === 'Nicht erkennbar' ? ' class="fw-semibold"' : ''}>${escape(data.text)}</div>` }
+          render: {
+            option: (data, escape) => `<div${data.value === 'Nicht erkennbar' ? ' class="fw-semibold"' : ''}>${escape(data.text)}</div>`,
+            option_create: (data, escape) => `<div class="create"><i class="fa-solid fa-plus me-1" aria-hidden="true"></i>„${escape(data.input)}“ übernehmen</div>`
+          }
         });
         input.removeAttribute('list');
         // The dropdown-input plugin owns the visible input. Handle Enter
@@ -198,7 +207,8 @@ details.card>summary.card-header{user-select:none;-webkit-user-select:none}.devi
           const exact = Object.values(selects[field].options).find(option => String(option.value).localeCompare(typed, undefined, {sensitivity: 'accent'}) === 0);
           const value = exact ? String(exact.value) : typed;
           if (!exact) selects[field].addOption({value, text: value});
-          selects[field].setValue(value, true);
+          selects[field].setValue(value);
+          selects[field].setTextboxValue('');
           selects[field].close();
         }, true);
         if (initialValue) {
@@ -230,19 +240,18 @@ details.card>summary.card-header{user-select:none;-webkit-user-select:none}.devi
           ? `„${suggestion}“ übernehmen`
           : (values.length > 1 ? 'Bezeichnung auswählen' : 'Passende Bezeichnung');
       };
-      const refreshName = async (currentValue = '') => {
-        const values = await refresh('name', currentValue);
+      const refreshName = async () => {
+        const values = await refresh('name');
         if (values !== null) updateNameSuggestion(values);
       };
-      const initialName = selects.name?.getValue() || '';
-      refresh('manufacturer', selects.manufacturer?.getValue() || '');
-      refresh('device_model', selects.device_model?.getValue() || '');
-      refreshName(initialName);
+      refresh('manufacturer');
+      refresh('device_model');
+      refreshName();
       selects.manufacturer?.on('change', async () => {
-        await refresh('device_model', selects.device_model?.getValue() || '');
-        refreshName(selects.name?.getValue() || '');
+        await refresh('device_model');
+        refreshName();
       });
-      selects.device_model?.on('change', () => refreshName(selects.name?.getValue() || ''));
+      selects.device_model?.on('change', refreshName);
       if (button) button.addEventListener('click', () => {
         const suggestion = String(button.dataset.suggestedName || '').trim();
         if (!suggestion) return;
