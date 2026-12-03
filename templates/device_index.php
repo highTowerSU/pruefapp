@@ -3,6 +3,7 @@ require_once dirname(__DIR__) . '/lib/filter_renderer.php';
 $companionConnectionCount ??= 0;
 $cableLengths ??= [];
 $recentTypePlate ??= null;
+$canStartInspection ??= $canManage;
 $displayImportValue = static function ($value): string { if (is_array($value)) { foreach (['brezel_name', 'name', 'email', 'company'] as $key) if (isset($value[$key]) && is_scalar($value[$key])) return (string) $value[$key]; return implode(', ', array_map(static fn($item): string => is_scalar($item) ? (string) $item : '', $value)); } return is_scalar($value) ? (string) $value : ''; };
 $form = static function ($device = null, string $newNumber = '', string $preferredInspectionType = 'electrical') use ($rooms, $roomLabels, $manufacturerOptions, $modelOptions, $nameOptions, $modelOptionsByManufacturer, $nameOptionsByManufacturerModel, $suggestedDeviceNumber, $inspectionTypes, $lastRoomId, $lastRoomLabel, $companionConnectionCount, $cableLengths, $recentTypePlate): void {
     $device ??= (object) ['id' => 0, 'name' => '', 'room_id' => 0, 'serial_number' => '', 'inventory_number' => '', 'device_model' => '', 'manufacturer' => '', 'warming_device' => 0, 'description' => '', 'comment' => '', 'metadata_json' => '{}'];
@@ -69,7 +70,24 @@ $form = static function ($device = null, string $newNumber = '', string $preferr
 <?php }; ?>
 
 <?php if (empty($listOnly)): ?><div id="device-page">
-<?php if ($canManage): ?>
+<?php if ($canStartInspection || $canManage): ?>
+  <nav class="device-mobile-actions d-md-none position-sticky bg-body border rounded mb-3 p-2"
+       aria-label="Geräte und Prüfungen">
+    <div class="row g-2">
+      <?php if ($canStartInspection): ?>
+        <div class="col"><a class="btn btn-primary btn-sm w-100 h-100" href="#device-inspection-lookup">
+          <i class="fa-solid fa-clipboard-check me-1" aria-hidden="true"></i>Neue Prüfung
+        </a></div>
+      <?php endif; ?>
+      <?php if ($canManage): ?>
+        <div class="col"><a class="btn btn-outline-primary btn-sm w-100 h-100" href="#device-new-panel" data-open-new-device>
+          <i class="fa-solid fa-plus me-1" aria-hidden="true"></i>Neues Gerät
+        </a></div>
+      <?php endif; ?>
+    </div>
+  </nav>
+<?php endif; ?>
+<?php if ($canStartInspection): ?>
 <section id="device-inspection-lookup" data-action-nav="Neue Prüfung" data-action-icon="fa-clipboard-check" class="card card-body mb-4 device-new-inspection" aria-labelledby="device-inspection-lookup-title">
   <div class="row g-3 align-items-end">
     <div class="col-lg-5">
@@ -80,7 +98,7 @@ $form = static function ($device = null, string $newNumber = '', string $preferr
       <label class="form-label fw-semibold" for="inspection-device-number"><i class="fa-solid fa-barcode icon-slot me-1" aria-hidden="true"></i>Gerätenummer oder Barcode</label>
       <div class="input-group">
         <span class="input-group-text" aria-hidden="true"><i class="fa-solid fa-barcode"></i></span>
-        <input class="form-control" id="inspection-device-number" inputmode="text" enterkeyhint="search" autocomplete="off" placeholder="Gerätenummer scannen oder eingeben" autofocus>
+        <input class="form-control" id="inspection-device-number" inputmode="text" enterkeyhint="search" autocomplete="off" placeholder="Gerätenummer scannen oder eingeben">
         <button class="btn btn-secondary" type="button" data-companion-for="inspection-device-number" title="Letzten Companion-Scan übernehmen"><i class="fa-solid fa-paperclip" aria-hidden="true"></i><span class="visually-hidden">Companion-Scan übernehmen</span></button>
         <button class="btn btn-primary" type="button" id="inspection-device-lookup-button"><i class="fa-solid fa-magnifying-glass me-1" aria-hidden="true"></i>Suchen</button>
       </div>
@@ -112,7 +130,10 @@ $form = static function ($device = null, string $newNumber = '', string $preferr
 .device-export-toolbar{display:flex;flex-wrap:wrap;align-items:flex-end;gap:.65rem 1rem;padding:.35rem 0}.device-export-toolbar + .device-export-toolbar{border-top:1px solid var(--bs-border-color);margin-top:.5rem;padding-top:.85rem}.device-export-toolbar .btn{white-space:nowrap}.device-export-toolbar .btn-group-label{font-weight:600;color:var(--bs-secondary-color)}.device-export-toolbar .ts-wrapper{min-width:13rem}.device-export-toolbar .ts-control{min-height:2.25rem;white-space:nowrap;overflow:hidden}.device-export-toolbar .ts-control .item{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .device-export-toolbar .btn-group>.btn:not(:last-child){border-right-color:rgba(255,255,255,.55)}
 [data-bs-theme="dark"] .device-export-toolbar .btn-group>.btn:not(:last-child){border-right-color:rgba(0,0,0,.45)}
-.device-new-inspection{scroll-margin-top:6rem}.device-new-inspection .input-group{width:100%}
+.device-new-inspection,#device-new-panel{scroll-margin-top:6rem}
+.device-mobile-actions{top:calc(var(--app-navbar-height, 3.5rem) + .25rem);z-index:1020}
+.device-mobile-actions .btn{display:flex;align-items:center;justify-content:center;min-height:44px}
+@media(max-width:767.98px){.device-new-inspection,#device-new-panel{scroll-margin-top:calc(var(--app-navbar-height, 3.5rem) + 4.75rem)}}.device-new-inspection .input-group{width:100%}
 details.card>summary.card-header{user-select:none;-webkit-user-select:none}.device-card-summary{min-height:3rem}.device-card>summary strong{font-size:1rem}.device-new-caption{margin-left:auto}.device-due-badge{margin-left:auto}.device-inspection-status{width:1.8rem;text-align:center}
 @media(min-width:992px){.device-filter-form .row>.col-md-1.d-flex{width:auto;flex:0 0 auto;flex-wrap:wrap}}
 @media(max-width:991.98px){.device-filter-form .row>[class*="col-"]{width:50%}.device-filter-form .row>.col-md-3:first-child{width:100%}.device-filter-form .row>.col-md-1.d-flex{width:100%}}
@@ -286,6 +307,10 @@ details.card>summary.card-header{user-select:none;-webkit-user-select:none}.devi
     const numberInput = document.getElementById('inspection-device-number');
     const result = document.getElementById('inspection-device-result');
     const lookupButton = document.getElementById('inspection-device-lookup-button');
+    if (window.matchMedia('(min-width: 768px) and (pointer: fine)').matches
+      && !window.location.hash && !new URLSearchParams(window.location.search).has('device_id')) {
+      numberInput.focus({preventScroll: true});
+    }
     let lookupTimer = 0;
     let lookupController = null;
     let lookupSequence = 0;
@@ -317,6 +342,10 @@ details.card>summary.card-header{user-select:none;-webkit-user-select:none}.devi
         }
         else {
           const text = document.createElement('span'); text.className = 'text-warning-emphasis'; text.textContent = 'Keine passende Gerätenummer gefunden.';
+          if (!document.getElementById('device-new-panel')) {
+            result.append(text);
+            return;
+          }
           const link = document.createElement('a'); link.className = 'btn btn-sm btn-secondary ms-2';
           link.href = `<?= htmlspecialchars(url_for('geraete'), ENT_QUOTES) ?>?new_number=${encodeURIComponent(number)}`;
           link.innerHTML = '<i class="fa-solid fa-plus me-1" aria-hidden="true"></i>Gerät neu anlegen';
@@ -382,6 +411,15 @@ details.card>summary.card-header{user-select:none;-webkit-user-select:none}.devi
     }));
     document.addEventListener('shown.bs.collapse', focusScanner);
     focusScanner();
+  }
+  const newDevicePanel = document.getElementById('device-new-panel');
+  if (newDevicePanel) {
+    const openFromHash = () => {
+      if (window.location.hash === '#device-new-panel') newDevicePanel.open = true;
+    };
+    openFromHash();
+    window.addEventListener('hashchange', openFromHash);
+    document.querySelector('[data-open-new-device]')?.addEventListener('click', () => { newDevicePanel.open = true; });
   }
   const newNumber = new URLSearchParams(window.location.search).get('new_number');
   if (newNumber) { const newDeviceDetails = document.getElementById('device-new-panel'); const field = newDeviceDetails?.querySelector('[name="external_number"]'); if (newDeviceDetails && field && newDeviceDetails.dataset.initialNumberApplied !== '1') { newDeviceDetails.dataset.initialNumberApplied = '1'; newDeviceDetails.open = true; field.value = newNumber; field.readOnly = true; newDeviceDetails.scrollIntoView({behavior:'smooth', block:'start'}); } }

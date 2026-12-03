@@ -11,6 +11,12 @@ final class WhatsNewService
     public static function entries(): array
     {
         return array_merge([[
+            'id' => '2026-12-03-mobile-device-actions',
+            'date' => '03.12.2026',
+            'title' => 'Geräteaktionen auf kleinen Bildschirmen',
+            'items' => ['„Neue Prüfung“ und „Neues Gerät“ haben auf kleinen Bildschirmen einen direkten Schnellzugriff.'],
+            'base_revision' => '5ce402a',
+        ], [
             'id' => '2026-12-03-failed-check-completion',
             'pruefapp_revision' => 'dcc5884',
             'date' => '03.12.2026',

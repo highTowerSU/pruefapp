@@ -20,6 +20,7 @@ class DeviceController
     public static function index(array $params, bool $isHx): array
     {
         if (!current_user()) return [303, ['Location' => url_for('login.php')], ''];
+        $listOnly = $isHx && ($_SERVER['HTTP_HX_TARGET'] ?? '') === 'device-list-panel';
         $rooms = array_values(R::findAll('room', ' ORDER BY name '));
         $allowedCustomers = current_user_customer_ids();
         if (!current_user_has_role('admin')) {
@@ -271,7 +272,7 @@ class DeviceController
         }
         $content = render_template('device_index.php', [
                 'devices' => $devices,
-                'recentTypePlate' => !$isHx && current_user_has_role('admin', 'editor')
+                'recentTypePlate' => !$listOnly && current_user_has_role('admin', 'editor')
                     ? DeviceDraftMediaService::recentTypePlateProposal((int) current_user()->id)
                     : null,
                 'cableLengths' => $cableLengths,
@@ -290,6 +291,7 @@ class DeviceController
                 'floorBuildingIds' => $floorBuildingIds,
                 'roomFloorIds' => $roomFloorIds,
                 'canManage' => current_user_has_role('admin', 'editor'),
+                'canStartInspection' => current_user_has_role('admin', 'editor', 'inspector'),
                 'canBulkManage' => current_user_is_superadmin(),
                 'showArchived' => $showArchived,
                 'manufacturerOptions' => $manufacturerOptions,
@@ -315,7 +317,7 @@ class DeviceController
                 'lastRoomLabel' => $lastRoomLabel,
                 'companionConnectionCount' => $companionConnectionCount,
                 'mediaByDevice' => $mediaByDevice,
-                'listOnly' => $isHx,
+                'listOnly' => $listOnly,
             ]);
         if ($isHx) return [200, ['Content-Type' => 'text/html; charset=utf-8'], $content];
         return [200, [], render_template('layout.php', [
