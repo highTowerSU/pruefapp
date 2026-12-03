@@ -12,6 +12,7 @@ final class WhatsNewService
     {
         return array_merge([[
             'id' => '2026-12-03-bghw-ladder-course',
+            'pruefapp_revision' => 'f5a6090',
             'date' => '03.12.2026',
             'title' => 'BGHW-Kurs für Leitern und Tritte',
             'items' => ['Bei der Leiterprüfung im Profil führt ein Link zum offiziellen BGHW-Onlinetraining.'],
