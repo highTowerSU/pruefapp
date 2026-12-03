@@ -3,7 +3,7 @@
 ## 03.12.2026 – Befähigte Techniker können Prüfungen erfassen
 
 - Techniker mit gültiger Befähigung und Unterschrift können Geräte bei zugeordneten Kunden anlegen und ihre freigegebenen Prüfarten erfassen.
-- Revisionen: Prüfapp Techniker folgt. CENEOS PHP Base `5ce402a`.
+- Revisionen: Prüfapp `2545e85`. CENEOS PHP Base `5ce402a`.
 
 ## 03.12.2026 – PrüfApp-Aktionen auf allen Smartphone-Seiten
 

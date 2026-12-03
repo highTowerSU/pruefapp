@@ -12,6 +12,7 @@ final class WhatsNewService
     {
         return array_merge([[
             'id' => '2026-12-03-qualified-technicians',
+            'pruefapp_revision' => '2545e85',
             'date' => '03.12.2026',
             'title' => 'Prüfungen für befähigte Techniker',
             'items' => ['Befähigte Techniker mit Unterschrift können Geräte im zugeordneten Kundenbereich anlegen und freigegebene Prüfungen erfassen.'],
