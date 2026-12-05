@@ -12,6 +12,7 @@ final class WhatsNewService
     {
         return array_merge([[
             'id' => '2026-12-05-device-confirm-pulse',
+            'pruefapp_revision' => 'd15f936',
             'date' => '05.12.2026',
             'title' => 'Übernehmen leichter erkennen',
             'items' => ['Der Übernehmen-Eintrag für neue Gerätewerte pulsiert kurz. Bei reduzierter Bewegung bleibt nur eine feste Markierung.'],

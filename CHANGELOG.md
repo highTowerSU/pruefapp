@@ -1,6 +1,6 @@
 # Änderungsprotokoll
 
-- **05.12.2026:** „Übernehmen“ bei neuen Gerätewerten pulsiert zweimal sanft. Prüfapp: siehe Folgerevision, CENEOS PHP Base: `5ce402a`.
+- **05.12.2026:** „Übernehmen“ bei neuen Gerätewerten pulsiert zweimal sanft. Prüfapp: `d15f936`, CENEOS PHP Base: `5ce402a`.
 
 ## 03.12.2026 – Neue Gerätewerte direkt übernehmen
 
