@@ -15,7 +15,7 @@ final class WhatsNewService
             'date' => '05.12.2026',
             'title' => 'Rechnungsentwürfe übernehmen die vollständige Auswahl',
             'items' => ['Wenn ausgewählte Prüfungen noch keine Abrechnungsfreigabe haben oder bereits exportiert wurden, wird die Zahl der betroffenen Prüfungen angezeigt. Ein Entwurf entsteht erst für eine vollständig abrechenbare Auswahl.'],
-            'kb_abrechnung_revision' => '048b915',
+            'kb_abrechnung_revision' => 'ef3e4e2',
             'base_revision' => '5ce402a',
         ], [
             'id' => '2026-12-05-billing-locations-with-inspections',
