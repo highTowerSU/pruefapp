@@ -1,5 +1,7 @@
 # Änderungsprotokoll
 
+- **05.12.2026:** Die Rechnungsvorbereitung stoppt unvollständige Entwürfe und nennt die Zahl ausgewählter Prüfungen ohne Freigabe oder mit früherem Export. Abrechnungsmodul: `048b915`. Prüfapp: `b6a2c19` als Basis. CENEOS PHP Base: `5ce402a`.
+
 - **05.12.2026:** In der Abrechnungsvorbereitung stehen nur Orte und Prüfer mit abgeschlossenen Prüfungen ab 2025 zur Auswahl. Umsetzung: Abrechnungsmodul `6446f4e`. Prüfapp: `2f85211` als Basis. CENEOS PHP Base: `5ce402a`.
 
 - **05.12.2026:** „Übernehmen“ bei neuen Gerätewerten pulsiert zweimal sanft. Prüfapp: `d15f936`, CENEOS PHP Base: `5ce402a`.
