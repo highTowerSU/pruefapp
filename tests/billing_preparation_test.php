@@ -149,6 +149,11 @@ namespace {
     ensurePreparation(BillingController::export([], false)[0] === 403, 'Foreign tenant mutation allowed');
     $_POST['inspection_ids'] = [202];
     ensurePreparation(BillingController::export([], false)[0] === 403, 'Archived duplicate released');
+    R::exec("UPDATE inspection SET billable=1,billing_eligibility='billable' WHERE id=1");
+    $_POST = ['action' => 'sevdesk', 'inspection_ids' => [1, 2], 'billing_csrf' => $_SESSION['billing_csrf']];
+    ensurePreparation(BillingController::export([], false)[0] === 303, 'Gemischte Auswahl muss zum Formular zurückkehren.');
+    ensurePreparation(SevDeskClient::$calls === 0 && str_contains($_SESSION['billing_message'] ?? '', '1 von 2'), 'Unvollständige Auswahl darf keinen Teilentwurf erzeugen.');
+    $_POST = ['action' => 'set_billable', 'billing_csrf' => $_SESSION['billing_csrf']];
     $_POST['inspection_ids'] = range(1, 200);
     BillingController::export([], false);
     ensurePreparation((int) R::getCell("SELECT COUNT(*) FROM inspection WHERE billing_eligibility='billable'") === 200, 'Explicit selected release failed');
