@@ -11,6 +11,13 @@ final class WhatsNewService
     public static function entries(): array
     {
         return array_merge([[
+            'id' => '2026-12-05-billing-locations-with-inspections',
+            'date' => '05.12.2026',
+            'title' => 'Abrechnungsfilter auf vorhandene Prüfungen begrenzt',
+            'items' => ['Kunden, Standorte, Gebäude, Etagen, Räume und Prüfer werden in der Abrechnungsvorbereitung nur angeboten, wenn abgeschlossene Prüfungen ab 2025 vorliegen.'],
+            'kb_abrechnung_revision' => '6446f4e',
+            'base_revision' => '5ce402a',
+        ], [
             'id' => '2026-12-05-device-confirm-pulse',
             'pruefapp_revision' => 'd15f936',
             'date' => '05.12.2026',

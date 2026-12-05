@@ -1,5 +1,7 @@
 # Änderungsprotokoll
 
+- **05.12.2026:** In der Abrechnungsvorbereitung stehen nur Orte und Prüfer mit abgeschlossenen Prüfungen ab 2025 zur Auswahl. Umsetzung: Abrechnungsmodul `6446f4e`. Prüfapp: `2f85211` als Basis. CENEOS PHP Base: `5ce402a`.
+
 - **05.12.2026:** „Übernehmen“ bei neuen Gerätewerten pulsiert zweimal sanft. Prüfapp: `d15f936`, CENEOS PHP Base: `5ce402a`.
 
 ## 03.12.2026 – Neue Gerätewerte direkt übernehmen
