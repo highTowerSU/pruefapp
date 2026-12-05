@@ -99,7 +99,13 @@ $form = static function ($device = null, string $newNumber = '', string $preferr
 <div id="device-list-panel">
 <!-- device-common-filter is rendered by lib/filter_renderer.php -->
 <?= render_common_filter_panel('device', $filters ?? [], ['customers' => $filterCustomers] + compact('sites', 'buildings', 'floors', 'rooms', 'roomLabels', 'examinerOptions')) ?>
-<style>.common-filter-panel{container-type:inline-size}.common-filter-panel .form-label{font-weight:600}.common-filter-panel .form-control,.common-filter-panel .form-select{min-height:2.75rem}@media(max-width:767.98px){.common-filter-panel{padding:1rem}.common-filter-panel .row{--bs-gutter-y:.75rem}}</style>
+<style>
+.device-confirm-pulse{box-shadow:inset .2rem 0 var(--bs-primary)}
+@media(prefers-reduced-motion:no-preference){
+.device-confirm-pulse{animation:device-confirm-pulse 1.2s ease-in-out 2}
+@keyframes device-confirm-pulse{50%{background-color:rgba(var(--bs-primary-rgb),.18)}}
+}
+.common-filter-panel{container-type:inline-size}.common-filter-panel .form-label{font-weight:600}.common-filter-panel .form-control,.common-filter-panel .form-select{min-height:2.75rem}@media(max-width:767.98px){.common-filter-panel{padding:1rem}.common-filter-panel .row{--bs-gutter-y:.75rem}}</style>
 
 <?php if (false): ?>
 <form method="get" class="card card-body mb-4"><div class="row g-2 align-items-end"><div class="col-md-3"><label class="form-label"><i class="fa-solid fa-coins me-1" aria-hidden="true"></i>Abrechenbarkeit</label><select class="form-select" name="billing_eligibility"><option value="">Alle</option><option value="billable"<?= ($filters['billing_eligibility'] ?? '') === 'billable' ? ' selected' : '' ?>>Abrechenbar</option><option value="not_billable"<?= ($filters['billing_eligibility'] ?? '') === 'not_billable' ? ' selected' : '' ?>>Nicht abrechenbar</option></select></div><div class="col-md-3"><label class="form-label"><i class="fa-solid fa-file-invoice me-1" aria-hidden="true"></i>Rechnungsstatus</label><select class="form-select" name="billing_status"><option value="">Alle</option><?php foreach (['not_exported'=>'Nicht exportiert','exported'=>'Exportiert','export_failed'=>'Export fehlgeschlagen','manually_unexported'=>'Manuell zurückgesetzt'] as $value => $label): ?><option value="<?= $value ?>"<?= ($filters['billing_status'] ?? '') === $value ? ' selected' : '' ?>><?= $label ?></option><?php endforeach; ?></select></div><div class="col-auto"><button class="btn btn-primary" type="submit"><i class="fa-solid fa-filter me-1" aria-hidden="true"></i>Abrechnungsfilter</button></div></div><div class="small text-body-secondary mt-2">Nur Prüfungen ab 2025 werden berücksichtigt; alte Prüfungen bleiben außerhalb der Abrechnung.</div></form>
@@ -191,7 +197,7 @@ details.card>summary.card-header{user-select:none;-webkit-user-select:none}.devi
           options: initialOptions,
           render: {
             option: (data, escape) => `<div${data.value === 'Nicht erkennbar' ? ' class="fw-semibold"' : ''}>${escape(data.text)}</div>`,
-            option_create: (data, escape) => `<div class="create"><i class="fa-solid fa-plus me-1" aria-hidden="true"></i>„${escape(data.input)}“ übernehmen</div>`
+            option_create: (data, escape) => `<div class="create device-confirm-pulse"><i class="fa-solid fa-plus me-1" aria-hidden="true"></i>„${escape(data.input)}“ übernehmen</div>`
           }
         });
         input.removeAttribute('list');

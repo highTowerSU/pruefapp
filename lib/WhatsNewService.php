@@ -11,6 +11,12 @@ final class WhatsNewService
     public static function entries(): array
     {
         return array_merge([[
+            'id' => '2026-12-05-device-confirm-pulse',
+            'date' => '05.12.2026',
+            'title' => 'Übernehmen leichter erkennen',
+            'items' => ['Der Übernehmen-Eintrag für neue Gerätewerte pulsiert kurz. Bei reduzierter Bewegung bleibt nur eine feste Markierung.'],
+            'base_revision' => '5ce402a',
+        ], [
             'id' => '2026-12-03-device-model-create-option',
             'pruefapp_revision' => '4a4567f',
             'date' => '03.12.2026',

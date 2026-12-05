@@ -1,5 +1,7 @@
 # Änderungsprotokoll
 
+- **05.12.2026:** „Übernehmen“ bei neuen Gerätewerten pulsiert zweimal sanft. Prüfapp: siehe Folgerevision, CENEOS PHP Base: `5ce402a`.
+
 ## 03.12.2026 – Neue Gerätewerte direkt übernehmen
 
 - Neu eingegebene Hersteller, Modelle und Bezeichnungen lassen sich in der Vorschlagsliste per Klick oder Enter übernehmen.
